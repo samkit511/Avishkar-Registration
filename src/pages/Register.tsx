@@ -127,14 +127,21 @@ export default function Register() {
   }
 
   return (
-    <Card className="w-full max-w-2xl mx-auto">
-      <CardHeader>
-        <CardTitle>Student Registration</CardTitle>
-        <CardDescription>Fill out the form to register as a new student.</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+    <section className="container mx-auto py-10">
+      <div className="mx-auto w-full max-w-3xl">
+        <div className="rounded-2xl p-1 bg-gradient-to-br from-blue-600 via-blue-500 to-sky-400 shadow-lg">
+          <Card className="rounded-2xl">
+            <CardHeader className="rounded-t-2xl bg-gradient-to-r from-sky-50 to-blue-50 dark:from-slate-900/60 dark:to-slate-900/40">
+              <CardTitle className="text-2xl md:text-3xl font-extrabold text-slate-900 dark:text-white">
+                Student Registration
+              </CardTitle>
+              <CardDescription className="text-slate-600 dark:text-slate-300">
+                Fill out the form to register as a new student for the AVISHKAR Center of Innovation & Incubation.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Form {...form}>
+                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <FormField
                 control={form.control}
@@ -355,10 +362,17 @@ export default function Register() {
                 )}
               />
             </div>
-            <Button type="submit">Register</Button>
-          </form>
-        </Form>
-      </CardContent>
-    </Card>
+                  <div className="flex justify-end">
+                    <Button type="submit" className="px-6 bg-blue-600 hover:bg-blue-700 text-white">
+                      Register
+                    </Button>
+                  </div>
+                </form>
+              </Form>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </section>
   );
 }
