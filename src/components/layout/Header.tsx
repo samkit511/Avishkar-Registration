@@ -9,8 +9,16 @@ export function Header() {
   const navigate = useNavigate();
 
   const handleLogout = async () => {
-    await supabase.auth.signOut();
-    navigate("/login");
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) {
+        console.error("Logout error:", error.message);
+      }
+    } catch (e) {
+      console.error("Unexpected logout error:", e);
+    } finally {
+      navigate("/login", { replace: true });
+    }
   };
 
   return (
