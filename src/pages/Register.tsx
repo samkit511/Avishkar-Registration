@@ -43,7 +43,7 @@ const formSchema = z.object({
   campus_id: z.string().min(1, { message: "Please select a school." }),
   program_id: z.string().min(1, { message: "Please select a program." }),
   year_of_study: z.number().int().min(1).max(5),
-  student_id_number: z.string().min(5, { message: "Student ID must be at least 5 characters." }),
+  student_id: z.string().min(5, { message: "Student ID must be at least 5 characters." }),
   membership_type: z.enum(["Regular", "Premium", "VIP"]),
   // Make file uploads optional; validate only when provided
   photo: z.instanceof(FileList).optional()
@@ -97,7 +97,7 @@ export default function Register() {
       phone_number: "",
       address: "",
       year_of_study: 1,
-      student_id_number: "",
+      student_id: "",
       membership_type: "Regular",
     },
   });
@@ -105,8 +105,8 @@ export default function Register() {
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setSubmitStatus("loading");
     setSubmitMessage("");
-    // Exclude address and raw first/last name from insert to match DB schema
-    const { photo, id_card, address: _address, first_name, last_name, ...studentData } = values;
+    // Exclude raw first/last name; we store full_name. Keep address to insert into DB column.
+    const { photo, id_card, address, first_name, last_name, ...studentData } = values;
 
     const uploadFile = async (file: File, bucket: string) => {
       const fileName = `${Date.now()}_${file.name}`;
@@ -127,15 +127,22 @@ export default function Register() {
     // Coerce IDs: if purely numeric, send as number; otherwise keep string
     const coerceId = (value: string) => (/^\d+$/.test(value) ? Number(value) : value);
 
+    // Whitelist fields we expect in the students table schema
     const finalData = {
-      ...studentData,
+      full_name: `${first_name} ${last_name}`,
+      email: studentData.email,
+      phone_number: studentData.phone_number,
+      date_of_birth: studentData.date_of_birth,
+      address: address,
+      year_of_study: studentData.year_of_study,
+      student_id: studentData.student_id,
+      membership_type: studentData.membership_type,
       campus_id: coerceId(studentData.campus_id as unknown as string),
       department_id: coerceId(studentData.department_id as unknown as string),
       program_id: coerceId(studentData.program_id as unknown as string),
       photo_url: photoUrl,
       id_card_url: idCardUrl,
-      full_name: `${first_name} ${last_name}`
-    };
+    } as const;
 
     try {
       const { error } = await supabase.from("students").insert([finalData]);
@@ -349,10 +356,10 @@ export default function Register() {
               />
               <FormField
                 control={form.control}
-                name="student_id_number"
+                name="student_id"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Student ID Number</FormLabel>
+                    <FormLabel>Student ID</FormLabel>
                     <FormControl>
                       <Input placeholder="S12345" {...field} />
                     </FormControl>
