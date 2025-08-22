@@ -12,38 +12,38 @@ import {
 
 // Define the Student type based on your database schema
 type Student = {
-  id: number;
-  full_name: string;
-  email: string;
-  phone_number: string;
-  date_of_birth: string;
-  address: string;
-  department: string;
-  program: string;
-  campus: string;
-  year_of_study: number;
-  student_id: string;
-  membership_type: string;
-  status: string; // e.g., 'pending', 'approved', 'rejected'
+  id: string; // uuid in DB
+  full_name: string | null;
+  email: string | null;
+  status: string | null; // e.g., 'pending', 'approved', 'rejected'
 };
 
 export default function Dashboard() {
   const [students, setStudents] = useState<Student[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchStudents = async () => {
-      const { data, error } = await supabase.from('students').select('*');
+      setLoading(true);
+      setError(null);
+      const { data, error } = await supabase
+        .from('students')
+        .select('id, full_name, email, status')
+        .order('created_at', { ascending: false });
       if (error) {
         console.error('Error fetching students:', error);
+        setError(error.message);
       } else {
-        setStudents(data as Student[]);
+        setStudents((data ?? []) as Student[]);
       }
+      setLoading(false);
     };
 
     fetchStudents();
   }, []);
 
-  const handleApproval = async (id: number, newStatus: string) => {
+  const handleApproval = async (id: string, newStatus: string) => {
     const { error } = await supabase
       .from('students')
       .update({ status: newStatus })
@@ -63,45 +63,58 @@ export default function Dashboard() {
     <div>
       <h1 className="text-3xl font-bold mb-4">Admin Dashboard</h1>
       <p className="mb-6">Review and approve student registrations.</p>
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Name</TableHead>
-            <TableHead>Email</TableHead>
-            <TableHead>Department</TableHead>
-            <TableHead>Status</TableHead>
-            <TableHead>Actions</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {students.map((student) => (
-            <TableRow key={student.id}>
-              <TableCell>{student.full_name}</TableCell>
-              <TableCell>{student.email}</TableCell>
-              <TableCell>{student.department}</TableCell>
-              <TableCell>{student.status}</TableCell>
-              <TableCell>
-                <div className="flex gap-2">
-                  <Button 
-                    variant="outline" 
-                    size="sm" 
-                    onClick={() => handleApproval(student.id, 'approved')}
-                  >
-                    Approve
-                  </Button>
-                  <Button 
-                    variant="destructive" 
-                    size="sm" 
-                    onClick={() => handleApproval(student.id, 'rejected')}
-                  >
-                    Reject
-                  </Button>
-                </div>
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+
+      {loading && (
+        <div className="text-slate-600">Loading students...</div>
+      )}
+
+      {error && (
+        <div className="text-red-600">{error}</div>
+      )}
+
+      {!loading && !error && (
+        students.length === 0 ? (
+          <div className="text-slate-600">No registrations yet.</div>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Name</TableHead>
+                <TableHead>Email</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {students.map((student) => (
+                <TableRow key={student.id}>
+                  <TableCell>{student.full_name ?? '-'}</TableCell>
+                  <TableCell>{student.email ?? '-'}</TableCell>
+                  <TableCell>{student.status ?? 'pending'}</TableCell>
+                  <TableCell>
+                    <div className="flex gap-2">
+                      <Button 
+                        variant="outline" 
+                        size="sm" 
+                        onClick={() => handleApproval(student.id, 'approved')}
+                      >
+                        Approve
+                      </Button>
+                      <Button 
+                        variant="destructive" 
+                        size="sm" 
+                        onClick={() => handleApproval(student.id, 'rejected')}
+                      >
+                        Reject
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )
+      )}
     </div>
   );
 }
