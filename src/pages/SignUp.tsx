@@ -77,8 +77,8 @@ export default function SignUp() {
     setStatus("success");
     setMessage(
       data.session
-        ? "Account created. You are signed in. Redirecting to dashboard..."
-        : "Account created. Please check your email for verification, then log in."
+        ? "Account created and signed in successfully. Redirecting to dashboard..."
+        : "Account created. If email confirmation is enabled, please verify your email before logging in."
     );
 
     // Navigate after a short delay

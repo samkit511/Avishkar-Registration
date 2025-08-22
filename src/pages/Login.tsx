@@ -19,7 +19,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { supabase } from "@/lib/supabaseClient";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 const formSchema = z.object({
   email: z.string().email({ message: "Invalid email address." }),
@@ -82,6 +82,10 @@ export default function Login() {
                 )}
               />
               <Button type="submit" className="w-full">Login</Button>
+              <div className="text-sm text-slate-600 text-center">
+                Don't have an account?{' '}
+                <Link to="/signup" className="text-blue-600 hover:underline">Sign up</Link>
+              </div>
             </form>
           </Form>
         </CardContent>
