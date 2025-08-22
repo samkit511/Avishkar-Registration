@@ -39,8 +39,8 @@ const formSchema = z.object({
   date_of_birth: z.string().refine((val) => !isNaN(Date.parse(val)), { message: "Invalid date format." }),
   address: z.string().min(5, { message: "Address must be at least 5 characters." }),
   department_id: z.number().int(),
-  program_id: z.number().int(),
   campus_id: z.number().int(),
+  program_id: z.number().int(),
   year_of_study: z.number().int().min(1).max(5),
   student_id_number: z.string().min(5, { message: "Student ID must be at least 5 characters." }),
   membership_type: z.enum(["Regular", "Premium", "VIP"]),
@@ -58,17 +58,30 @@ export default function Register() {
   const [departments, setDepartments] = useState<any[]>([]);
   const [programs, setPrograms] = useState<any[]>([]);
   const [campuses, setCampuses] = useState<any[]>([]);
+  const [loading, setLoading] = useState({ departments: true, programs: true, campuses: true });
 
   useEffect(() => {
     const fetchData = async () => {
-      const { data: departmentsData } = await supabase.from("departments").select("*");
-      setDepartments(departmentsData || []);
+      setLoading({ departments: true, programs: true, campuses: true });
+      try {
+        const [departmentsRes, programsRes, campusesRes] = await Promise.all([
+          supabase.from("departments").select("*"),
+          supabase.from("programs").select("*"),
+          supabase.from("campuses").select("*"),
+        ]);
 
-      const { data: programsData } = await supabase.from("programs").select("*");
-      setPrograms(programsData || []);
+        setDepartments(departmentsRes.data || []);
+        setPrograms(programsRes.data || []);
+        setCampuses(campusesRes.data || []);
 
-      const { data: campusesData } = await supabase.from("campuses").select("*");
-      setCampuses(campusesData || []);
+        if (departmentsRes.error) console.error("Departments fetch error:", departmentsRes.error.message);
+        if (programsRes.error) console.error("Programs fetch error:", programsRes.error.message);
+        if (campusesRes.error) console.error("Campuses fetch error:", campusesRes.error.message);
+      } catch (e: any) {
+        console.error("Error fetching dropdown data:", e?.message || e);
+      } finally {
+        setLoading({ departments: false, programs: false, campuses: false });
+      }
     };
     fetchData();
   }, []);
@@ -223,20 +236,26 @@ export default function Register() {
               />
               <FormField
                 control={form.control}
-                name="department_id"
+                name="campus_id"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Department</FormLabel>
-                    <Select onValueChange={(value) => field.onChange(parseInt(value))} defaultValue={String(field.value)}>
+                    <FormLabel>School</FormLabel>
+                    <Select onValueChange={(value) => field.onChange(parseInt(value))} value={field.value ? String(field.value) : undefined} disabled={loading.campuses}>
                       <FormControl>
                         <SelectTrigger>
-                          <SelectValue placeholder="Select a department" />
+                          <SelectValue placeholder="Select a school" />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        {departments.map((dept) => (
-                          <SelectItem key={dept.id} value={String(dept.id)}>{dept.name}</SelectItem>
-                        ))}
+                        {loading.campuses ? (
+                          <SelectItem value="loading" disabled>Loading…</SelectItem>
+                        ) : campuses.length ? (
+                          campuses.map((camp) => (
+                            <SelectItem key={camp.id} value={String(camp.id)}>{camp.name}</SelectItem>
+                          ))
+                        ) : (
+                          <SelectItem value="empty" disabled>No schools found</SelectItem>
+                        )}
                       </SelectContent>
                     </Select>
                     <FormMessage />
@@ -249,16 +268,22 @@ export default function Register() {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Program</FormLabel>
-                    <Select onValueChange={(value) => field.onChange(parseInt(value))} defaultValue={String(field.value)}>
+                    <Select onValueChange={(value) => field.onChange(parseInt(value))} value={field.value ? String(field.value) : undefined} disabled={loading.programs}>
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="Select a program" />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        {programs.map((prog) => (
-                          <SelectItem key={prog.id} value={String(prog.id)}>{prog.name}</SelectItem>
-                        ))}
+                        {loading.programs ? (
+                          <SelectItem value="loading" disabled>Loading…</SelectItem>
+                        ) : programs.length ? (
+                          programs.map((prog) => (
+                            <SelectItem key={prog.id} value={String(prog.id)}>{prog.name}</SelectItem>
+                          ))
+                        ) : (
+                          <SelectItem value="empty" disabled>No programs found</SelectItem>
+                        )}
                       </SelectContent>
                     </Select>
                     <FormMessage />
@@ -267,20 +292,26 @@ export default function Register() {
               />
               <FormField
                 control={form.control}
-                name="campus_id"
+                name="department_id"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Campus</FormLabel>
-                    <Select onValueChange={(value) => field.onChange(parseInt(value))} defaultValue={String(field.value)}>
+                    <FormLabel>Department</FormLabel>
+                    <Select onValueChange={(value) => field.onChange(parseInt(value))} value={field.value ? String(field.value) : undefined} disabled={loading.departments}>
                       <FormControl>
                         <SelectTrigger>
-                          <SelectValue placeholder="Select a campus" />
+                          <SelectValue placeholder="Select a department" />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        {campuses.map((camp) => (
-                          <SelectItem key={camp.id} value={String(camp.id)}>{camp.name}</SelectItem>
-                        ))}
+                        {loading.departments ? (
+                          <SelectItem value="loading" disabled>Loading…</SelectItem>
+                        ) : departments.length ? (
+                          departments.map((dept) => (
+                            <SelectItem key={dept.id} value={String(dept.id)}>{dept.name}</SelectItem>
+                          ))
+                        ) : (
+                          <SelectItem value="empty" disabled>No departments found</SelectItem>
+                        )}
                       </SelectContent>
                     </Select>
                     <FormMessage />
