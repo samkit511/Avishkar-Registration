@@ -59,6 +59,8 @@ export default function Register() {
   const [programs, setPrograms] = useState<any[]>([]);
   const [campuses, setCampuses] = useState<any[]>([]);
   const [loading, setLoading] = useState({ departments: true, programs: true, campuses: true });
+  const [submitStatus, setSubmitStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
+  const [submitMessage, setSubmitMessage] = useState<string>("");
 
   useEffect(() => {
     const fetchData = async () => {
@@ -101,7 +103,10 @@ export default function Register() {
   });
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
-    const { photo, id_card, ...studentData } = values;
+    setSubmitStatus("loading");
+    setSubmitMessage("");
+    // Exclude address and raw first/last name from insert to match DB schema
+    const { photo, id_card, address: _address, first_name, last_name, ...studentData } = values;
 
     const uploadFile = async (file: File, bucket: string) => {
       const fileName = `${Date.now()}_${file.name}`;
@@ -119,26 +124,34 @@ export default function Register() {
 
     // Continue submission even if files are not provided or upload fails; DB should allow nulls for URLs
 
-    // Coerce relational IDs to the appropriate type based on fetched data
-    const coerceId = (value: string, sample: any) => (typeof sample === 'number' ? Number(value) : value);
+    // Coerce IDs: if purely numeric, send as number; otherwise keep string
+    const coerceId = (value: string) => (/^\d+$/.test(value) ? Number(value) : value);
 
     const finalData = {
       ...studentData,
-      campus_id: coerceId(studentData.campus_id as unknown as string, campuses[0]?.id),
-      department_id: coerceId(studentData.department_id as unknown as string, departments[0]?.id),
-      program_id: coerceId(studentData.program_id as unknown as string, programs[0]?.id),
+      campus_id: coerceId(studentData.campus_id as unknown as string),
+      department_id: coerceId(studentData.department_id as unknown as string),
+      program_id: coerceId(studentData.program_id as unknown as string),
       photo_url: photoUrl,
       id_card_url: idCardUrl,
-      full_name: `${studentData.first_name} ${studentData.last_name}`
+      full_name: `${first_name} ${last_name}`
     };
 
-    const { error } = await supabase.from("students").insert([finalData]);
-
-    if (error) {
-      console.error("Error inserting data:", error);
-    } else {
-      console.log("Successfully inserted data!");
+    try {
+      const { error } = await supabase.from("students").insert([finalData]);
+      if (error) {
+        console.error("Error inserting data:", error);
+        setSubmitStatus("error");
+        setSubmitMessage(error.message || "Insert failed");
+        return;
+      }
+      setSubmitStatus("success");
+      setSubmitMessage("Successfully registered!");
       form.reset();
+    } catch (e: any) {
+      console.error("Unexpected insert error:", e);
+      setSubmitStatus("error");
+      setSubmitMessage(e?.message || "Unexpected error");
     }
   }
 
@@ -396,9 +409,14 @@ export default function Register() {
                 )}
               />
             </div>
+                  {submitStatus !== "idle" && (
+                    <div className={`text-sm ${submitStatus === "error" ? "text-red-600" : submitStatus === "success" ? "text-green-600" : "text-slate-600"}`}>
+                      {submitMessage}
+                    </div>
+                  )}
                   <div className="flex justify-end">
-                    <Button type="submit" className="px-6 bg-blue-600 hover:bg-blue-700 text-white">
-                      Register
+                    <Button type="submit" disabled={submitStatus === "loading"} className="px-6 bg-blue-600 hover:bg-blue-700 text-white disabled:opacity-60">
+                      {submitStatus === "loading" ? "Submitting..." : "Register"}
                     </Button>
                   </div>
                 </form>
