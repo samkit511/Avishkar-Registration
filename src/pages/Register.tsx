@@ -44,7 +44,7 @@ const formSchema = z.object({
   program_id: z.string().min(1, { message: "Please select a program." }),
   year_of_study: z.number().int().min(1).max(5),
   student_id: z.string().min(5, { message: "Student ID must be at least 5 characters." }),
-  membership_type: z.enum(["Regular", "Premium", "VIP"]),
+  membership_type: z.enum(["Basic", "Premium", "Alumni"]),
   // Make file uploads optional; validate only when provided
   photo: z.instanceof(FileList).optional()
     .refine((files) => !files || files?.[0]?.size <= MAX_FILE_SIZE, `Max file size is 5MB.`)
@@ -98,7 +98,7 @@ export default function Register() {
       address: "",
       year_of_study: 1,
       student_id: "",
-      membership_type: "Regular",
+      membership_type: "Basic",
     },
   });
 
@@ -110,19 +110,33 @@ export default function Register() {
 
     const uploadFile = async (file: File, bucket: string) => {
       const fileName = `${Date.now()}_${file.name}`;
-      const { error: uploadError } = await supabase.storage.from(bucket).upload(fileName, file);
+      const { error: uploadError } = await supabase.storage.from(bucket).upload(fileName, file, {
+        upsert: false,
+      });
       if (uploadError) {
         console.error(`Error uploading ${bucket}:`, uploadError);
         return null;
       }
-      const { data } = supabase.storage.from(bucket).getPublicUrl(fileName);
-      return data.publicUrl;
+      // Return private storage object path; use signed URLs when displaying
+      return `${bucket}/${fileName}`;
     };
 
-    const photoUrl = photo?.[0] ? await uploadFile(photo[0], 'student_photos') : null;
-    const idCardUrl = id_card?.[0] ? await uploadFile(id_card[0], 'id_cards') : null;
+    const photoSelected = Boolean(photo?.[0]);
+    const idCardSelected = Boolean(id_card?.[0]);
+    const photoUrl = photoSelected ? await uploadFile(photo![0], 'student_photos') : null;
+    const idCardUrl = idCardSelected ? await uploadFile(id_card![0], 'id_cards') : null;
 
-    // Continue submission even if files are not provided or upload fails; DB should allow nulls for URLs
+    // If a file was selected but upload failed, stop and show a clear error
+    if (photoSelected && !photoUrl) {
+      setSubmitStatus("error");
+      setSubmitMessage("Photo upload failed. Please try again.");
+      return;
+    }
+    if (idCardSelected && !idCardUrl) {
+      setSubmitStatus("error");
+      setSubmitMessage("ID card upload failed. Please try again.");
+      return;
+    }
 
     // Coerce IDs: if purely numeric, send as number; otherwise keep string
     const coerceId = (value: string) => (/^\d+$/.test(value) ? Number(value) : value);
@@ -135,6 +149,8 @@ export default function Register() {
       date_of_birth: studentData.date_of_birth,
       address: address,
       year_of_study: studentData.year_of_study,
+      // Also set 'year' for compatibility with existing dashboards/queries
+      year: studentData.year_of_study,
       student_id: studentData.student_id,
       membership_type: studentData.membership_type,
       campus_id: coerceId(studentData.campus_id as unknown as string),
@@ -380,9 +396,9 @@ export default function Register() {
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="Regular">Regular</SelectItem>
+                        <SelectItem value="Basic">Basic</SelectItem>
                         <SelectItem value="Premium">Premium</SelectItem>
-                        <SelectItem value="VIP">VIP</SelectItem>
+                        <SelectItem value="Alumni">Alumni</SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />
@@ -417,7 +433,15 @@ export default function Register() {
               />
             </div>
                   {submitStatus !== "idle" && (
-                    <div className={`text-sm ${submitStatus === "error" ? "text-red-600" : submitStatus === "success" ? "text-green-600" : "text-slate-600"}`}>
+                    <div
+                      className={`text-sm font-semibold ${
+                        submitStatus === "error"
+                          ? "text-red-600"
+                          : submitStatus === "success"
+                          ? "text-green-700 dark:text-green-300"
+                          : "text-slate-700 dark:text-slate-300"
+                      }`}
+                    >
                       {submitMessage}
                     </div>
                   )}
