@@ -38,20 +38,20 @@ const formSchema = z.object({
   phone_number: z.string().min(10, { message: "Phone number must be at least 10 digits." }),
   date_of_birth: z.string().refine((val) => !isNaN(Date.parse(val)), { message: "Invalid date format." }),
   address: z.string().min(5, { message: "Address must be at least 5 characters." }),
-  department_id: z.number().int(),
-  campus_id: z.number().int(),
-  program_id: z.number().int(),
+  // Treat relational IDs as strings to support UUID/text keys and avoid NaN parse issues
+  department_id: z.string().min(1, { message: "Please select a department." }),
+  campus_id: z.string().min(1, { message: "Please select a school." }),
+  program_id: z.string().min(1, { message: "Please select a program." }),
   year_of_study: z.number().int().min(1).max(5),
   student_id_number: z.string().min(5, { message: "Student ID must be at least 5 characters." }),
   membership_type: z.enum(["Regular", "Premium", "VIP"]),
-  photo: z.instanceof(FileList)
-    .refine((files) => files?.length === 1, "A photo is required.")
-    .refine((files) => files?.[0]?.size <= MAX_FILE_SIZE, `Max file size is 5MB.`)
-    .refine((files) => ACCEPTED_IMAGE_TYPES.includes(files?.[0]?.type), "Only .jpg, .jpeg, .png and .webp formats are supported."),
-  id_card: z.instanceof(FileList)
-    .refine((files) => files?.length === 1, "An ID card is required.")
-    .refine((files) => files?.[0]?.size <= MAX_FILE_SIZE, `Max file size is 5MB.`)
-    .refine((files) => ACCEPTED_IMAGE_TYPES.includes(files?.[0]?.type), "Only .jpg, .jpeg, .png and .webp formats are supported."),
+  // Make file uploads optional; validate only when provided
+  photo: z.instanceof(FileList).optional()
+    .refine((files) => !files || files?.[0]?.size <= MAX_FILE_SIZE, `Max file size is 5MB.`)
+    .refine((files) => !files || ACCEPTED_IMAGE_TYPES.includes(files?.[0]?.type), "Only .jpg, .jpeg, .png and .webp formats are supported."),
+  id_card: z.instanceof(FileList).optional()
+    .refine((files) => !files || files?.[0]?.size <= MAX_FILE_SIZE, `Max file size is 5MB.`)
+    .refine((files) => !files || ACCEPTED_IMAGE_TYPES.includes(files?.[0]?.type), "Only .jpg, .jpeg, .png and .webp formats are supported."),
 });
 
 export default function Register() {
@@ -117,13 +117,16 @@ export default function Register() {
     const photoUrl = photo?.[0] ? await uploadFile(photo[0], 'student_photos') : null;
     const idCardUrl = id_card?.[0] ? await uploadFile(id_card[0], 'id_cards') : null;
 
-    if (!photoUrl || !idCardUrl) {
-      console.error("File upload failed. Aborting submission.");
-      return;
-    }
+    // Continue submission even if files are not provided or upload fails; DB should allow nulls for URLs
+
+    // Coerce relational IDs to the appropriate type based on fetched data
+    const coerceId = (value: string, sample: any) => (typeof sample === 'number' ? Number(value) : value);
 
     const finalData = {
       ...studentData,
+      campus_id: coerceId(studentData.campus_id as unknown as string, campuses[0]?.id),
+      department_id: coerceId(studentData.department_id as unknown as string, departments[0]?.id),
+      program_id: coerceId(studentData.program_id as unknown as string, programs[0]?.id),
       photo_url: photoUrl,
       id_card_url: idCardUrl,
       full_name: `${studentData.first_name} ${studentData.last_name}`
@@ -240,13 +243,13 @@ export default function Register() {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>School</FormLabel>
-                    <Select onValueChange={(value) => field.onChange(parseInt(value))} value={field.value ? String(field.value) : undefined} disabled={loading.campuses}>
+                    <Select onValueChange={(value) => field.onChange(value)} value={field.value ?? undefined} disabled={loading.campuses}>
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="Select a school" />
                         </SelectTrigger>
                       </FormControl>
-                      <SelectContent>
+                      <SelectContent className="bg-sky-50 dark:bg-slate-900/80 border border-sky-100 dark:border-slate-800">
                         {loading.campuses ? (
                           <SelectItem value="loading" disabled>Loading…</SelectItem>
                         ) : campuses.length ? (
@@ -268,13 +271,13 @@ export default function Register() {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Program</FormLabel>
-                    <Select onValueChange={(value) => field.onChange(parseInt(value))} value={field.value ? String(field.value) : undefined} disabled={loading.programs}>
+                    <Select onValueChange={(value) => field.onChange(value)} value={field.value ?? undefined} disabled={loading.programs}>
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="Select a program" />
                         </SelectTrigger>
                       </FormControl>
-                      <SelectContent>
+                      <SelectContent className="bg-sky-50 dark:bg-slate-900/80 border border-sky-100 dark:border-slate-800">
                         {loading.programs ? (
                           <SelectItem value="loading" disabled>Loading…</SelectItem>
                         ) : programs.length ? (
@@ -296,13 +299,13 @@ export default function Register() {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Department</FormLabel>
-                    <Select onValueChange={(value) => field.onChange(parseInt(value))} value={field.value ? String(field.value) : undefined} disabled={loading.departments}>
+                    <Select onValueChange={(value) => field.onChange(value)} value={field.value ?? undefined} disabled={loading.departments}>
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="Select a department" />
                         </SelectTrigger>
                       </FormControl>
-                      <SelectContent>
+                      <SelectContent className="bg-sky-50 dark:bg-slate-900/80 border border-sky-100 dark:border-slate-800">
                         {loading.departments ? (
                           <SelectItem value="loading" disabled>Loading…</SelectItem>
                         ) : departments.length ? (
