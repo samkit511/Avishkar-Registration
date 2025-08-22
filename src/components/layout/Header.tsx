@@ -5,7 +5,7 @@ import { supabase } from "@/lib/supabaseClient";
 import { Button } from "@/components/ui/button";
 
 export function Header() {
-  const { session } = useAuth();
+  const { session, user } = useAuth();
   const navigate = useNavigate();
 
   const handleLogout = async () => {
@@ -38,9 +38,14 @@ export function Header() {
           <Link to="/register" className="h-10 px-3 rounded bg-white text-blue-700 font-semibold hover:bg-sky-50 transition-colors text-xs md:text-sm flex items-center">Register</Link>
           <Link to="/dashboard" className="h-10 px-3 rounded bg-white/15 hover:bg-white/25 transition-colors text-xs md:text-sm flex items-center">Dashboard</Link>
           {session ? (
-            <Button onClick={handleLogout} variant="secondary" className="h-10 px-3 bg-white/15 hover:bg-white/25 text-white border-0 text-xs md:text-sm">
-              Logout
-            </Button>
+            <>
+              <div className="hidden sm:flex items-center h-10 px-3 rounded bg-white/15 text-white text-xs md:text-sm">
+                {user?.email ?? 'Signed in'}
+              </div>
+              <Button onClick={handleLogout} variant="secondary" className="h-10 px-3 bg-white/15 hover:bg-white/25 text-white border-0 text-xs md:text-sm">
+                Logout
+              </Button>
+            </>
           ) : (
             <Link to="/login" className="h-10 px-3 rounded bg-white/15 hover:bg-white/25 transition-colors text-xs md:text-sm flex items-center">Login</Link>
           )}
