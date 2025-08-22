@@ -117,8 +117,9 @@ export default function Register() {
         console.error(`Error uploading ${bucket}:`, uploadError);
         return null;
       }
-      // Return private storage object path; use signed URLs when displaying
-      return `${bucket}/${fileName}`;
+      // Return public URL from a public bucket
+      const { data } = supabase.storage.from(bucket).getPublicUrl(fileName);
+      return data.publicUrl;
     };
 
     const photoSelected = Boolean(photo?.[0]);
