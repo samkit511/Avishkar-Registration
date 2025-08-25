@@ -1,6 +1,32 @@
+import { useEffect, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+
 export default function Home() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [loginSuccess, setLoginSuccess] = useState<boolean>(false);
+
+  useEffect(() => {
+    const state = location.state as { loginSuccess?: boolean } | null;
+    if (state?.loginSuccess) {
+      setLoginSuccess(true);
+      // Clear the state so refresh/back doesn't re-show the banner
+      navigate(location.pathname, { replace: true, state: {} });
+      // Auto-hide after a moment
+      const t = setTimeout(() => setLoginSuccess(false), 2500);
+      return () => clearTimeout(t);
+    }
+  }, [location, navigate]);
+
   return (
     <div className="relative overflow-hidden">
+      {loginSuccess && (
+        <div className="container mx-auto mt-4">
+          <div className="rounded-md border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-700">
+            Logged in successfully!
+          </div>
+        </div>
+      )}
       <section className="container mx-auto py-16 md:py-24 flex flex-col-reverse md:flex-row items-center gap-10">
         <div className="flex-1">
           <h1 className="text-4xl md:text-5xl font-extrabold tracking-tight text-slate-900 dark:text-white">

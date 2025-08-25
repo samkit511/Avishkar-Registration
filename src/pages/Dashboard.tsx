@@ -9,6 +9,9 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { Checkbox } from '@/components/ui/checkbox';
+import { StatCard, DashboardFilters, BulkActions } from '@/components/dashboard';
+import { Users, Clock, CheckCircle } from 'lucide-react';
 
 // Define the Student type based on your database schema
 type Student = {
@@ -22,25 +25,58 @@ export default function Dashboard() {
   const [students, setStudents] = useState<Student[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [stats, setStats] = useState({ total: 0, pending: 0, active: 0 });
+  const [selectedStudents, setSelectedStudents] = useState<string[]>([]);
 
-  useEffect(() => {
-    const fetchStudents = async () => {
+    useEffect(() => {
+    const fetchData = async () => {
       setLoading(true);
       setError(null);
-      const { data, error } = await supabase
-        .from('students')
-        .select('id, full_name, email, status')
-        .order('created_at', { ascending: false });
-      if (error) {
-        console.error('Error fetching students:', error);
+      try {
+        // Fetch students for the table
+        const { data: studentsData, error: studentsError } = await supabase
+          .from('students')
+          .select('id, full_name, email, status')
+          .order('created_at', { ascending: false });
+
+        if (studentsError) throw studentsError;
+        setStudents((studentsData ?? []) as Student[]);
+
+        // Fetch stats
+        const { count: totalCount, error: totalError } = await supabase
+          .from('students')
+          .select('*', { count: 'exact', head: true });
+
+        if (totalError) throw totalError;
+
+        const { count: pendingCount, error: pendingError } = await supabase
+          .from('students')
+          .select('*', { count: 'exact', head: true })
+          .eq('status', 'pending');
+
+        if (pendingError) throw pendingError;
+
+        const { count: activeCount, error: activeError } = await supabase
+          .from('students')
+          .select('*', { count: 'exact', head: true })
+          .eq('status', 'approved');
+
+        if (activeError) throw activeError;
+
+        setStats({
+          total: totalCount ?? 0,
+          pending: pendingCount ?? 0,
+          active: activeCount ?? 0,
+        });
+      } catch (error: any) {
+        console.error('Error fetching dashboard data:', error);
         setError(error.message);
-      } else {
-        setStudents((data ?? []) as Student[]);
+      } finally {
+        setLoading(false);
       }
-      setLoading(false);
     };
 
-    fetchStudents();
+    fetchData();
   }, []);
 
   const handleApproval = async (id: string, newStatus: string) => {
@@ -59,10 +95,35 @@ export default function Dashboard() {
     }
   };
 
+    const handleSelectStudent = (id: string) => {
+    setSelectedStudents(prev =>
+      prev.includes(id) ? prev.filter(sid => sid !== id) : [...prev, id]
+    );
+  };
+
+  const handleSelectAll = (checked: boolean | 'indeterminate') => {
+    if (checked === true) {
+      setSelectedStudents(students.map(s => s.id));
+    } else {
+      setSelectedStudents([]);
+    }
+  };
+
   return (
-    <div>
-      <h1 className="text-3xl font-bold mb-4">Admin Dashboard</h1>
-      <p className="mb-6">Review and approve student registrations.</p>
+    <div className="p-4 md:p-6">
+      <div className="flex justify-between items-center mb-4">
+        <div>
+          <h1 className="text-3xl font-bold">Admin Dashboard</h1>
+          <p className="text-muted-foreground">Review and manage student registrations.</p>
+        </div>
+      </div>
+
+      {/* Stat Cards */}
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 mb-6">
+        <StatCard title="Total Students" value={stats.total} icon={<Users className="h-4 w-4 text-muted-foreground" />} />
+        <StatCard title="Pending Approvals" value={stats.pending} icon={<Clock className="h-4 w-4 text-muted-foreground" />} />
+        <StatCard title="Active Students" value={stats.active} icon={<CheckCircle className="h-4 w-4 text-muted-foreground" />} />
+      </div>
 
       {loading && (
         <div className="text-slate-600">Loading students...</div>
@@ -73,21 +134,38 @@ export default function Dashboard() {
       )}
 
       {!loading && !error && (
-        students.length === 0 ? (
-          <div className="text-slate-600">No registrations yet.</div>
+                students.length === 0 ? (
+          <div className="text-slate-600 text-center py-10">No registrations yet.</div>
         ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Name</TableHead>
-                <TableHead>Email</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Actions</TableHead>
-              </TableRow>
-            </TableHeader>
+          <div className="border rounded-lg">
+            <div className="p-4 flex justify-between items-center">
+                <DashboardFilters />
+                {selectedStudents.length > 0 && <BulkActions />}
+            </div>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-12">
+                    <Checkbox
+                      checked={selectedStudents.length === students.length}
+                      onCheckedChange={handleSelectAll}
+                    />
+                  </TableHead>
+                  <TableHead>Name</TableHead>
+                  <TableHead>Email</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Actions</TableHead>
+                </TableRow>
+              </TableHeader>
             <TableBody>
               {students.map((student) => (
-                <TableRow key={student.id}>
+                                <TableRow key={student.id}>
+                  <TableCell>
+                    <Checkbox
+                      checked={selectedStudents.includes(student.id)}
+                      onCheckedChange={() => handleSelectStudent(student.id)}
+                    />
+                  </TableCell>
                   <TableCell>{student.full_name ?? '-'}</TableCell>
                   <TableCell>{student.email ?? '-'}</TableCell>
                   <TableCell>{student.status ?? 'pending'}</TableCell>
@@ -112,7 +190,8 @@ export default function Dashboard() {
                 </TableRow>
               ))}
             </TableBody>
-          </Table>
+                      </Table>
+          </div>
         )
       )}
     </div>

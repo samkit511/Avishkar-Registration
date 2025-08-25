@@ -6,9 +6,15 @@ interface AuthContextType {
   session: Session | null;
   user: User | null;
   role: string | null;
+  logout: () => Promise<void>;
 }
 
-const AuthContext = createContext<AuthContextType>({ session: null, user: null, role: null });
+const AuthContext = createContext<AuthContextType>({ 
+  session: null, 
+  user: null, 
+  role: null, 
+  logout: async () => {} 
+});
 
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [session, setSession] = useState<Session | null>(null);
@@ -54,8 +60,25 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     };
   }, []);
 
+    const logout = async () => {
+    try {
+      // Race sign out with a timeout so the UI doesn't hang if network is slow
+      await Promise.race([
+        supabase.auth.signOut(),
+        new Promise((resolve) => setTimeout(resolve, 2000)),
+      ]);
+    } catch (e) {
+      console.error('Error during sign out:', e);
+    } finally {
+      // Ensure local state is cleared regardless
+      setSession(null);
+      setUser(null);
+      setRole(null);
+    }
+  };
+
   return (
-    <AuthContext.Provider value={{ session, user, role }}>
+    <AuthContext.Provider value={{ session, user, role, logout }}>
       {children}
     </AuthContext.Provider>
   );

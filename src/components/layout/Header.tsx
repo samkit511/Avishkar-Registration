@@ -1,23 +1,26 @@
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ModeToggle } from "../ModeToggle";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/lib/supabaseClient";
 import { Button } from "@/components/ui/button";
 
 export function Header() {
-  const { session, user } = useAuth();
+  const { session, user, logout } = useAuth();
   const navigate = useNavigate();
+  const [loggingOut, setLoggingOut] = useState(false);
 
   const handleLogout = async () => {
+    if (loggingOut) return;
+    setLoggingOut(true);
+    console.log('[Logout] Initiating logout...');
     try {
-      const { error } = await supabase.auth.signOut();
-      if (error) {
-        console.error("Logout error:", error.message);
-      }
+      await logout();
+      console.log('[Logout] Local state cleared, navigating to /login');
+      navigate("/login", { replace: true });
     } catch (e) {
       console.error("Unexpected logout error:", e);
     } finally {
-      navigate("/login", { replace: true });
+      setLoggingOut(false);
     }
   };
 
@@ -50,7 +53,7 @@ export function Header() {
               <div className="hidden sm:flex items-center h-10 px-3 rounded bg-white/15 text-white text-xs md:text-sm">
                 {user?.email ?? 'Signed in'}
               </div>
-              <Button onClick={handleLogout} variant="secondary" className="h-10 px-3 bg-white/15 hover:bg-white/25 text-white border-0 text-xs md:text-sm">
+              <Button onClick={handleLogout} disabled={loggingOut} variant="secondary" className="h-10 px-3 bg-white/15 hover:bg-white/25 text-white border-0 text-xs md:text-sm">
                 Logout
               </Button>
             </>
