@@ -1,14 +1,9 @@
-import { Navigate, Outlet } from 'react-router-dom';
-import { useAuth } from '@/contexts/AuthContext';
+import { Outlet } from 'react-router-dom';
 
 const AdminRoute = () => {
-  const { role } = useAuth();
-
-  if (role === null) {
-    return <div>Loading...</div>;
-  }
-
-  return role === 'admin' ? <Outlet /> : <Navigate to="/login" replace />;
+  // Authentication is disabled - always allow admin access
+  console.log('[AdminRoute] Authentication disabled - allowing admin access');
+  return <Outlet />;
 };
 
 export default AdminRoute;

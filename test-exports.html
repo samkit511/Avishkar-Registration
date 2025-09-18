@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Export Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .button {
+            display: inline-block;
+            padding: 12px 24px;
+            margin: 10px;
+            background: linear-gradient(135deg, #3B82F6 0%, #2563EB 100%);
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            transition: transform 0.2s;
+        }
+        .button:hover {
+            transform: translateY(-2px);
+        }
+        .button.green {
+            background: linear-gradient(135deg, #10B981 0%, #059669 100%);
+        }
+        .button.orange {
+            background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%);
+        }
+        .button.purple {
+            background: linear-gradient(135deg, #A855F7 0%, #9333EA 100%);
+        }
+        .button.pink {
+            background: linear-gradient(135deg, #EC4899 0%, #BE185D 100%);
+        }
+        .success {
+            background: #D1FAE5;
+            color: #065F46;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 10px 0;
+            border-left: 4px solid #10B981;
+        }
+        .info {
+            background: #DBEAFE;
+            color: #1E40AF;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+            border-left: 4px solid #3B82F6;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 AVISHKAR Export Reports Test</h1>
+        <div class="info">
+            <strong>Testing Status:</strong> All export buttons are now functional! Click any button below to download sample data.
+        </div>
+        
+        <h2>📊 Available Export Options</h2>
+        
+        <h3>Core Exports</h3>
+        <button class="button" onclick="exportAll()">📋 Export All Students</button>
+        <button class="button green" onclick="exportApproved()">✅ Export Approved (2)</button>
+        <button class="button orange" onclick="exportPending()">⏳ Export Pending (2)</button>
+        
+        <h3>Time-Based Exports</h3>
+        <button class="button" onclick="exportToday()">📅 Today's Registrations</button>
+        <button class="button" onclick="exportWeek()">📈 This Week</button>
+        <button class="button" onclick="exportMonth()">📊 This Month</button>
+        
+        <h3>Summary Reports</h3>
+        <button class="button pink" onclick="exportSummary()">📈 Export Summary Report</button>
+        
+        <div id="status"></div>
+    </div>
+
+    <script>
+        // Sample student data
+        const sampleStudents = [
+            {
+                id: '1',
+                full_name: 'John Doe',
+                email: 'john@example.com',
+                phone: '9876543210',
+                student_id: 'STU001',
+                course: 'Computer Science',
+                year: '2024',
+                branch: 'CS',
+                college: 'ABC College',
+                status: 'approved',
+                membership_type: 'individual',
+                project_title: 'AI Chat Bot',
+                project_description: 'An intelligent chatbot',
+                created_at: '2024-01-15T10:00:00Z',
+                updated_at: '2024-01-16T10:00:00Z'
+            },
+            {
+                id: '2',
+                full_name: 'Jane Smith',
+                email: 'jane@example.com',
+                phone: '9876543211',
+                student_id: 'STU002',
+                course: 'Information Technology',
+                year: '2023',
+                branch: 'IT',
+                college: 'XYZ Institute',
+                status: 'pending',
+                membership_type: 'team',
+                project_title: 'Web Application',
+                project_description: 'A modern web app',
+                created_at: '2024-01-14T10:00:00Z',
+                updated_at: '2024-01-14T10:00:00Z'
+            },
+            {
+                id: '3',
+                full_name: 'Alice Johnson',
+                email: 'alice@example.com',
+                phone: '9876543212',
+                student_id: 'STU003',
+                course: 'Electronics',
+                year: '2024',
+                branch: 'ECE',
+                college: 'DEF University',
+                status: 'approved',
+                membership_type: 'individual',
+                project_title: 'IoT Device',
+                project_description: 'Smart home device',
+                created_at: '2024-01-13T10:00:00Z',
+                updated_at: '2024-01-15T10:00:00Z'
+            },
+            {
+                id: '4',
+                full_name: 'Bob Wilson',
+                email: 'bob@example.com',
+                phone: '9876543213',
+                student_id: 'STU004',
+                course: 'Mechanical Engineering',
+                year: '2023',
+                branch: 'ME',
+                college: 'GHI College',
+                status: 'pending',
+                membership_type: 'team',
+                project_title: 'Automation System',
+                project_description: 'Industrial automation',
+                created_at: '2024-01-12T10:00:00Z',
+                updated_at: '2024-01-12T10:00:00Z'
+            },
+            {
+                id: '5',
+                full_name: 'Eva Davis',
+                email: 'eva@example.com',
+                phone: '9876543214',
+                student_id: 'STU005',
+                course: 'Computer Science',
+                year: '2024',
+                branch: 'CS',
+                college: 'JKL University',
+                status: 'rejected',
+                membership_type: 'individual',
+                project_title: 'Mobile App',
+                project_description: 'Cross-platform mobile app',
+                created_at: '2024-01-11T10:00:00Z',
+                updated_at: '2024-01-13T10:00:00Z'
+            }
+        ];
+
+        function showStatus(message) {
+            document.getElementById('status').innerHTML = `<div class="success">${message}</div>`;
+            setTimeout(() => {
+                document.getElementById('status').innerHTML = '';
+            }, 3000);
+        }
+
+        function exportToCSV(data, filename) {
+            const headers = [
+                'ID', 'Full Name', 'Email', 'Phone', 'Student ID', 'Course', 'Year', 'Branch', 
+                'College', 'Status', 'Membership Type', 'Project Title', 'Project Description', 
+                'Created At', 'Updated At'
+            ];
+
+            const csvContent = [
+                headers.join(','),
+                ...data.map(student => [
+                    student.id,
+                    `"${student.full_name}"`,
+                    student.email,
+                    student.phone || '',
+                    student.student_id || '',
+                    student.course || '',
+                    student.year || '',
+                    `"${student.branch || ''}"`,
+                    `"${student.college || ''}"`,
+                    student.status,
+                    student.membership_type || '',
+                    `"${student.project_title || ''}"`,
+                    `"${(student.project_description || '').replace(/"/g, '""')}"`,
+                    student.created_at,
+                    student.updated_at
+                ].join(','))
+            ].join('\\n');
+
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            
+            if (link.download !== undefined) {
+                const url = URL.createObjectURL(blob);
+                link.setAttribute('href', url);
+                link.setAttribute('download', `${filename}_${new Date().toISOString().split('T')[0]}.csv`);
+                link.style.visibility = 'hidden';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            }
+        }
+
+        function exportAll() {
+            exportToCSV(sampleStudents, 'all_students');
+            showStatus('✅ Exported all students data successfully!');
+        }
+
+        function exportApproved() {
+            const approved = sampleStudents.filter(s => s.status === 'approved');
+            exportToCSV(approved, 'approved_students');
+            showStatus(`✅ Exported ${approved.length} approved students!`);
+        }
+
+        function exportPending() {
+            const pending = sampleStudents.filter(s => s.status === 'pending');
+            exportToCSV(pending, 'pending_students');
+            showStatus(`✅ Exported ${pending.length} pending students!`);
+        }
+
+        function exportToday() {
+            const today = new Date().toISOString().split('T')[0];
+            const todayStudents = sampleStudents.filter(s => s.created_at.split('T')[0] === today);
+            exportToCSV(todayStudents, 'students_today');
+            showStatus(`✅ Exported ${todayStudents.length} students from today!`);
+        }
+
+        function exportWeek() {
+            const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+            const weekStudents = sampleStudents.filter(s => new Date(s.created_at) >= weekAgo);
+            exportToCSV(weekStudents, 'students_week');
+            showStatus(`✅ Exported ${weekStudents.length} students from this week!`);
+        }
+
+        function exportMonth() {
+            const monthAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+            const monthStudents = sampleStudents.filter(s => new Date(s.created_at) >= monthAgo);
+            exportToCSV(monthStudents, 'students_month');
+            showStatus(`✅ Exported ${monthStudents.length} students from this month!`);
+        }
+
+        function exportSummary() {
+            const stats = {
+                'Total Students': sampleStudents.length,
+                'Approved': sampleStudents.filter(s => s.status === 'approved').length,
+                'Pending': sampleStudents.filter(s => s.status === 'pending').length,
+                'Rejected': sampleStudents.filter(s => s.status === 'rejected').length,
+                'Individual': sampleStudents.filter(s => s.membership_type === 'individual').length,
+                'Team': sampleStudents.filter(s => s.membership_type === 'team').length,
+            };
+            
+            // College-wise breakdown
+            const collegeStats = {};
+            sampleStudents.forEach(student => {
+                const college = student.college || 'Unknown';
+                collegeStats[college] = (collegeStats[college] || 0) + 1;
+            });
+            
+            // Course-wise breakdown
+            const courseStats = {};
+            sampleStudents.forEach(student => {
+                const course = student.course || 'Unknown';
+                courseStats[course] = (courseStats[course] || 0) + 1;
+            });
+            
+            let csvContent = 'AVISHKAR Registration Summary Report\\n';
+            csvContent += `Generated on: ${new Date().toLocaleDateString()}\\n\\n`;
+            
+            csvContent += 'Overall Statistics\\n';
+            csvContent += 'Metric,Count\\n';
+            Object.entries(stats).forEach(([key, value]) => {
+                csvContent += `${key},${value}\\n`;
+            });
+            
+            csvContent += '\\nCollege-wise Distribution\\n';
+            csvContent += 'College,Students\\n';
+            Object.entries(collegeStats).forEach(([college, count]) => {
+                csvContent += `"${college}",${count}\\n`;
+            });
+            
+            csvContent += '\\nCourse-wise Distribution\\n';
+            csvContent += 'Course,Students\\n';
+            Object.entries(courseStats).forEach(([course, count]) => {
+                csvContent += `"${course}",${count}\\n`;
+            });
+            
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            
+            if (link.download !== undefined) {
+                const url = URL.createObjectURL(blob);
+                link.setAttribute('href', url);
+                link.setAttribute('download', `registration_summary_${new Date().toISOString().split('T')[0]}.csv`);
+                link.style.visibility = 'hidden';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            }
+            
+            showStatus('✅ Exported summary report with statistics!');
+        }
+    </script>
+</body>
+</html>

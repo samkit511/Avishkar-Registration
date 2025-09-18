@@ -141,7 +141,12 @@ export default function SignUp() {
       // Navigate only if session exists (email confirmation disabled)
       if (data.session) {
         setTimeout(() => {
-          navigate("/dashboard");
+          // Redirect admin users to admin panel, regular users to home
+          if (role === 'admin') {
+            navigate("/admin");
+          } else {
+            navigate("/");
+          }
         }, 1200);
       }
     } catch (e) {
@@ -255,14 +260,14 @@ export default function SignUp() {
                       ? "border-red-200 bg-red-50 text-red-700"
                       : status === "success"
                       ? "border-green-200 bg-green-50 text-green-700 dark:text-green-300"
-                      : "border-blue-200 bg-blue-50 text-blue-700 dark:text-blue-300"
+                      : "border-slate-200 bg-slate-50 text-slate-700 dark:text-slate-300"
                   }`}
                 >
                   {message}
                 </div>
               )}
 
-              <Button type="submit" className="w-full bg-blue-600 text-white hover:bg-blue-700 focus-visible:ring-blue-600" disabled={status === "loading"}>
+              <Button type="submit" className="w-full text-white" style={{ background: 'linear-gradient(90deg, #1F324B 0%, #243548 50%, #2A3F55 100%)' }} disabled={status === "loading"}>
                 {status === "loading" ? "Creating..." : "Sign Up"}
               </Button>
             </form>

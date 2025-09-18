@@ -1,30 +1,7 @@
 @import "tailwindcss";
 
-/* Base theme variables */
+/* Dark theme variables (only) */
 :root {
-    --background: 0 0% 100%;
-    --foreground: 222 47% 11%; /* slate-900 */
-    --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 222 47% 11%;
-    --primary: 221 83% 53%; /* blue-600 */
-    --primary-foreground: 0 0% 100%;
-    --secondary: 213 94% 68%; /* sky-400 */
-    --secondary-foreground: 222 47% 11%;
-    --muted: 210 40% 96.1%; /* slate-50 */
-    --muted-foreground: 215 16% 46.9%; /* slate-500 */
-    --accent: 217 91% 60%; /* blue-500 */
-    --accent-foreground: 0 0% 100%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 214 32% 91%;
-    --input: 214 32% 91%;
-    --ring: 221 83% 53%;
-    --radius: 0.75rem;
-}
-
-.dark {
     --background: 222 47% 11%;
     --foreground: 0 0% 98%;
     --card: 222 47% 13%;
@@ -44,20 +21,122 @@
     --border: 215 25% 27%;
     --input: 215 25% 27%;
     --ring: 217 91% 60%;
+    --radius: 0.75rem;
 }
 
-/* Soft background gradient for the whole app */
+/* Dark theme background for the whole app */
 body {
-    background-image: radial-gradient(60rem 30rem at -10% -10%, hsl(213 94% 85% / 0.4), transparent),
-                      radial-gradient(60rem 30rem at 110% 110%, hsl(221 83% 80% / 0.35), transparent);
+    background-color: hsl(var(--background));
+    color: hsl(var(--foreground));
+    background-image: radial-gradient(60rem 30rem at -10% -10%, rgba(31, 50, 75, 0.3), transparent),
+                      radial-gradient(60rem 30rem at 110% 110%, rgba(42, 63, 85, 0.2), transparent);
     background-attachment: fixed;
+    transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+/* Custom animations for enhanced UI */
+@keyframes float {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-20px) rotate(5deg); }
+}
+
+@keyframes float-delayed {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-15px) rotate(-3deg); }
+}
+
+@keyframes float-particle {
+  0%, 100% { transform: translateY(0px) translateX(0px); opacity: 0.3; }
+  25% { transform: translateY(-10px) translateX(5px); opacity: 0.8; }
+  50% { transform: translateY(-20px) translateX(-5px); opacity: 0.6; }
+  75% { transform: translateY(-5px) translateX(10px); opacity: 0.4; }
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slideInRight {
+  from {
+    opacity: 0;
+    transform: translateX(50px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.animate-float {
+  animation: float 6s ease-in-out infinite;
+}
+
+.animate-float-delayed {
+  animation: float-delayed 8s ease-in-out infinite;
+}
+
+.animate-float-particle {
+  animation: float-particle 10s ease-in-out infinite;
+}
+
+.animate-fadeInUp {
+  animation: fadeInUp 0.8s ease-out;
+}
+
+.animate-slideInRight {
+  animation: slideInRight 0.6s ease-out;
+}
+
+/* Glass morphism effect */
+.glass {
+  background: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.glass-dark {
+  background: rgba(0, 0, 0, 0.1);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* Smooth transitions */
+* {
+  transition: color 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, transform 0.3s ease;
 }
 
 /* Minimal fallbacks if Tailwind fails to load (prevents broken layout) */
 html, body {
   margin: 0;
+  scroll-behavior: smooth;
 }
+
 img {
   max-width: 100%;
   height: auto;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #1f2937;
+}
+
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #1F324B, #243548);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #243548, #2A3F55);
 }

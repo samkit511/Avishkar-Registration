@@ -1,138 +1,92 @@
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
-import { useEffect, useState } from "react";
-import { z } from "zod";
-import { Button } from "@/components/ui/button";
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { supabase } from "@/lib/supabaseClient";
-import { Link, useNavigate } from "react-router-dom";
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
-
-const formSchema = z.object({
-  email: z.string().email({ message: "Invalid email address." }),
-  password: z.string().min(6, { message: "Password must be at least 6 characters." }),
-});
 
 export default function Login() {
   const navigate = useNavigate();
   const { session } = useAuth();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  // Success banner now shown on Home via navigation state
-  const form = useForm<z.infer<typeof formSchema>>({
-    resolver: zodResolver(formSchema),
-    defaultValues: {
-      email: "",
-      password: "",
-    },
-  });
 
-  // If already authenticated, redirect to home
-  useEffect(() => {
-    if (session) {
-      navigate("/", { replace: true });
-    }
-  }, [session, navigate]);
-
-  async function onSubmit(values: z.infer<typeof formSchema>) {
+  // Simple form submission handler
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
     setErrorMsg(null);
-    try {
-      const { data, error } = await supabase.auth.signInWithPassword(values);
-      if (error) {
-        console.error("[Login] Error:", error.message);
-        setErrorMsg("Invalid email or password. Please try again.");
-        return;
-      }
-      console.log('[Login] Success. session?', Boolean(data?.session));
-      // Reset form and navigate
-      form.reset();
-      navigate("/", { replace: true, state: { loginSuccess: true } });
-      // Hard redirect fallback if SPA navigation is blocked for any reason
-      setTimeout(() => {
-        if (location.pathname === '/login') {
-          console.warn('[Login] SPA navigate did not change route, forcing hard redirect');
-          window.location.href = '/';
-        }
-      }, 500);
-    } catch (e) {
-      console.error('[Login] Unexpected error:', e);
-      setErrorMsg("Something went wrong. Please try again.");
-    }
-  }
+    
+    // Since authentication is disabled, just redirect to admin
+    console.log('[Login] Authentication bypassed, redirecting to admin');
+    navigate('/admin');
+  };
 
   return (
-    <div className="flex items-center justify-center min-h-screen">
-      <Card className="w-full max-w-sm">
-        <CardHeader>
-          <CardTitle>Login</CardTitle>
-          <CardDescription>Enter your credentials to access your account.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {errorMsg && (
-            <div className="mb-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-              {errorMsg}
-            </div>
-          )}
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
-              <FormField
-                control={form.control}
+    <div className="flex items-center justify-center min-h-screen bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-md w-full space-y-8">
+        <div>
+          <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900">
+            Admin Login
+          </h2>
+          <p className="mt-2 text-center text-sm text-gray-600">
+            Access the admin dashboard
+          </p>
+        </div>
+        
+        {errorMsg && (
+          <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded relative" role="alert">
+            <span className="block sm:inline">{errorMsg}</span>
+          </div>
+        )}
+        
+        <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
+          <div className="rounded-md shadow-sm -space-y-px">
+            <div>
+              <label htmlFor="email-address" className="sr-only">
+                Email address
+              </label>
+              <input
+                id="email-address"
                 name="email"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Email</FormLabel>
-                    <FormControl>
-                      <Input placeholder="john.doe@example.com" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
+                type="email"
+                autoComplete="email"
+                className="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-t-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 focus:z-10 sm:text-sm"
+                placeholder="Email address"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
               />
-              <FormField
-                control={form.control}
+            </div>
+            <div>
+              <label htmlFor="password" className="sr-only">
+                Password
+              </label>
+              <input
+                id="password"
                 name="password"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Password</FormLabel>
-                    <FormControl>
-                      <Input type="password" placeholder="********" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
+                type="password"
+                autoComplete="current-password"
+                className="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-b-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 focus:z-10 sm:text-sm"
+                placeholder="Password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
               />
-              <Button
-                type="submit"
-                className="w-full bg-blue-600 text-white hover:bg-blue-700 focus-visible:ring-blue-600"
-                variant="default"
-                size="lg"
-                disabled={form.formState.isSubmitting}
-                aria-label="Login"
-              >
-                {form.formState.isSubmitting ? 'Logging in…' : 'Login'}
-              </Button>
-              <div className="text-sm text-slate-600 text-center">
-                Don't have an account?{' '}
-                <Link to="/signup" className="text-blue-600 hover:underline">Sign up</Link>
-              </div>
-            </form>
-          </Form>
-        </CardContent>
-      </Card>
+            </div>
+          </div>
+
+          <div>
+            <button
+              type="submit"
+              className="group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
+            >
+              Sign in to Admin Dashboard
+            </button>
+          </div>
+          
+          <div className="text-center">
+            <p className="text-sm text-gray-500">
+              Authentication is disabled for development
+            </p>
+          </div>
+        </form>
+      </div>
     </div>
   );
 }
