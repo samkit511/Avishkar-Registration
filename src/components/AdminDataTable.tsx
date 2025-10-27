@@ -32,6 +32,11 @@ const studentFormSchema = z.object({
   year_of_study: z.string().optional(),
   department_id: z.string().optional(),
 
+  // Document upload fields
+  photo_file: z.any().optional(),
+  id_card_file: z.any().optional(),
+  payment_screenshot: z.any().optional(),
+
   // Legacy fields (kept temporarily to avoid breaking current UI)
   full_name: z.string().min(2, { message: "Name must be at least 2 characters" }).optional(),
   email: z.string().email({ message: "Invalid email address" }),
@@ -41,7 +46,7 @@ const studentFormSchema = z.object({
   year: z.string().optional(),
   branch: z.string().optional(),
   college: z.string().optional(),
-  status: z.enum(['pending', 'approved', 'rejected']),
+  // Removed status field to prevent bias - will default to 'pending'
   membership_type: z.enum(['individual', 'team']).optional(),
   team_name: z.string().optional(),
   team_size: z.coerce.number().optional(),
@@ -96,7 +101,6 @@ export const AdminDataTable: React.FC<AdminDataTableProps> = ({ className }) => 
   const form = useForm<StudentFormData>({
     resolver: zodResolver(studentFormSchema),
     defaultValues: {
-      status: 'pending',
       membership_type: 'individual'
     }
   });
@@ -260,7 +264,7 @@ export const AdminDataTable: React.FC<AdminDataTableProps> = ({ className }) => 
         phone: data.phone_number || data.phone || undefined,
         student_id: data.student_id || undefined,
         year: data.year_of_study || data.year || undefined,
-        status: data.status,
+        status: 'pending', // Always set to pending to prevent bias
         membership_type: data.membership_type || undefined,
         team_name: data.team_name || undefined,
         team_size: data.team_size || undefined,
@@ -312,7 +316,7 @@ export const AdminDataTable: React.FC<AdminDataTableProps> = ({ className }) => 
         phone: data.phone_number || data.phone || undefined,
         student_id: data.student_id || undefined,
         year: data.year_of_study || data.year || undefined,
-        status: data.status,
+        // Status is managed separately through admin actions, not in create/edit forms
         membership_type: data.membership_type || undefined,
         team_name: data.team_name || undefined,
         team_size: data.team_size || undefined,
@@ -438,7 +442,7 @@ export const AdminDataTable: React.FC<AdminDataTableProps> = ({ className }) => 
       // Keep existing fields for compatibility
       email: student.email || '',
       student_id: student.student_id || '',
-      status: student.status || 'pending',
+      // Status is not included in edit form to prevent bias
       membership_type: student.membership_type || 'individual',
       team_name: student.team_name || '',
       project_title: student.project_title || '',
@@ -574,264 +578,357 @@ export const AdminDataTable: React.FC<AdminDataTableProps> = ({ className }) => 
                     Add Student
                   </Button>
                 </DialogTrigger>
-                <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
-                  <DialogHeader>
-                    <DialogTitle>Add New Student</DialogTitle>
-                    <DialogDescription>
-                      Create a new student registration record
-                    </DialogDescription>
-                  </DialogHeader>
-                  <Form {...form}>
-                    <form onSubmit={form.handleSubmit(handleCreate)} className="space-y-4">
-                      {/* Step 2: Updated form fields to match new registration schema */}
-                      {/* Name Fields */}
-                      <div className="grid grid-cols-2 gap-4">
-                        <FormField
-                          control={form.control}
-                          name="first_name"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>First Name*</FormLabel>
-                              <FormControl>
-                                <Input placeholder="John" {...field} />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                        <FormField
-                          control={form.control}
-                          name="last_name"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Last Name*</FormLabel>
-                              <FormControl>
-                                <Input placeholder="Doe" {...field} />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                      </div>
-                      
-                      {/* Contact Information */}
-                      <div className="grid grid-cols-2 gap-4">
-                        <FormField
-                          control={form.control}
-                          name="email"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Email*</FormLabel>
-                              <FormControl>
-                                <Input type="email" placeholder="john@example.com" {...field} />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                        <FormField
-                          control={form.control}
-                          name="phone_number"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Phone Number</FormLabel>
-                              <FormControl>
-                                <Input placeholder="+91 9876543210" {...field} />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                      </div>
+                <DialogContent className="max-w-4xl max-h-[85vh] overflow-y-auto">
+                  <div className="p-10">
+                    <div className="mb-8">
+                      <h3 className="text-3xl font-bold text-gray-900 dark:text-white mb-2 flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 text-white flex items-center justify-center shadow-lg">
+                          <Plus className="h-5 w-5" />
+                        </div>
+                        Create New Registration
+                      </h3>
+                      <p className="text-gray-600 dark:text-gray-400">Add a new student registration to the system</p>
+                    </div>
 
-                      {/* Personal Information */}
-                      <div className="grid grid-cols-2 gap-4">
-                        <FormField
-                          control={form.control}
-                          name="date_of_birth"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Date of Birth</FormLabel>
-                              <FormControl>
-                                <Input type="date" {...field} />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                        <FormField
-                          control={form.control}
-                          name="student_id"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Student ID</FormLabel>
-                              <FormControl>
-                                <Input placeholder="CSE2021001" {...field} />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                      </div>
+                    <Form {...form}>
+                      <form onSubmit={form.handleSubmit(handleCreate)} className="space-y-10">
+                        {/* Personal Information Section */}
+                        <div className="space-y-8">
+                          <div className="flex items-center gap-4 pb-6 border-b-2 border-gray-200 dark:border-gray-700">
+                            <div className="w-12 h-12 rounded-2xl flex items-center justify-center bg-gradient-to-br from-blue-500 to-indigo-600 text-white shadow-lg">
+                              <span className="font-bold text-lg">1</span>
+                            </div>
+                            <h3 className="text-2xl font-bold text-gray-900 dark:text-white">Personal Information</h3>
+                          </div>
+                          
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <FormField
+                              control={form.control}
+                              name="first_name"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel className="block text-gray-700 dark:text-gray-300 font-medium mb-2">👤 First Name *</FormLabel>
+                                  <FormControl>
+                                    <Input 
+                                      placeholder="Enter first name" 
+                                      className="w-full h-12 px-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-300"
+                                      {...field} 
+                                    />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                            <FormField
+                              control={form.control}
+                              name="last_name"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel className="block text-gray-700 dark:text-gray-300 font-medium mb-2">👤 Last Name *</FormLabel>
+                                  <FormControl>
+                                    <Input 
+                                      placeholder="Enter last name" 
+                                      className="w-full h-12 px-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-300"
+                                      {...field} 
+                                    />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                            <FormField
+                              control={form.control}
+                              name="email"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel className="block text-gray-700 dark:text-gray-300 font-medium mb-2">📧 Email Address *</FormLabel>
+                                  <FormControl>
+                                    <Input 
+                                      type="email" 
+                                      placeholder="user@example.com" 
+                                      className="w-full h-12 px-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-300"
+                                      {...field} 
+                                    />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                            <FormField
+                              control={form.control}
+                              name="phone_number"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel className="block text-gray-700 dark:text-gray-300 font-medium mb-2">📞 Phone Number *</FormLabel>
+                                  <FormControl>
+                                    <Input 
+                                      placeholder="+91 99999 99999" 
+                                      className="w-full h-12 px-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-300"
+                                      {...field} 
+                                    />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                            <FormField
+                              control={form.control}
+                              name="date_of_birth"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel className="block text-gray-700 dark:text-gray-300 font-medium mb-2">🎂 Date of Birth *</FormLabel>
+                                  <FormControl>
+                                    <Input 
+                                      type="date" 
+                                      className="w-full h-12 px-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-300"
+                                      {...field} 
+                                    />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                            <FormField
+                              control={form.control}
+                              name="student_id"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel className="block text-gray-700 dark:text-gray-300 font-medium mb-2">🎫 Student ID *</FormLabel>
+                                  <FormControl>
+                                    <Input 
+                                      placeholder="S12345" 
+                                      className="w-full h-12 px-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-300"
+                                      {...field} 
+                                    />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                            <FormField
+                              control={form.control}
+                              name="address"
+                              render={({ field }) => (
+                                <FormItem className="md:col-span-2">
+                                  <FormLabel className="block text-gray-700 dark:text-gray-300 font-medium mb-2">🏠 Address *</FormLabel>
+                                  <FormControl>
+                                    <Input 
+                                      placeholder="123 Main Street, City, State, PIN Code" 
+                                      className="w-full h-12 px-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-300"
+                                      {...field} 
+                                    />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                          </div>
+                        </div>
 
-                      {/* Address */}
-                      <FormField
-                        control={form.control}
-                        name="address"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Address</FormLabel>
-                            <FormControl>
-                              <Input placeholder="Street Address, City, State, PIN" {...field} />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
+                        {/* Academic Information Section */}
+                        <div className="space-y-6">
+                          <div className="flex items-center gap-3 pb-4 border-b border-gray-200 dark:border-gray-700">
+                            <div className="w-8 h-8 rounded-full flex items-center justify-center bg-blue-100 dark:bg-blue-900/30">
+                              <span className="font-bold text-blue-600 dark:text-blue-400">2</span>
+                            </div>
+                            <h3 className="text-xl font-semibold text-gray-900 dark:text-white">Academic Information</h3>
+                          </div>
+                          
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <FormField
+                              control={form.control}
+                              name="campus_id"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel className="block text-gray-700 dark:text-gray-300 font-medium mb-2">🏫 School/Institution Name *</FormLabel>
+                                  <FormControl>
+                                    <Input 
+                                      placeholder="Enter school or institution name" 
+                                      className="w-full h-12 px-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-300"
+                                      {...field} 
+                                    />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                            <FormField
+                              control={form.control}
+                              name="program_id"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel className="block text-gray-700 dark:text-gray-300 font-medium mb-2">📚 Program/Course Name *</FormLabel>
+                                  <FormControl>
+                                    <Input 
+                                      placeholder="Enter program or course name" 
+                                      className="w-full h-12 px-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-300"
+                                      {...field} 
+                                    />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                            <FormField
+                              control={form.control}
+                              name="department_id"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel className="block text-gray-700 dark:text-gray-300 font-medium mb-2">🏢 Department Name *</FormLabel>
+                                  <FormControl>
+                                    <Input 
+                                      placeholder="Enter department name" 
+                                      className="w-full h-12 px-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-300"
+                                      {...field} 
+                                    />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                            <FormField
+                              control={form.control}
+                              name="year_of_study"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel className="block text-gray-700 dark:text-gray-300 font-medium mb-2">📅 Year of Study *</FormLabel>
+                                  <FormControl>
+                                    <Input 
+                                      type="number" 
+                                      min="1" 
+                                      max="5" 
+                                      placeholder="1"
+                                      className="w-full h-12 px-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-300"
+                                      {...field} 
+                                    />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                            <FormField
+                              control={form.control}
+                              name="membership_type"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel className="block text-gray-700 dark:text-gray-300 font-medium mb-2">⭐ Membership Type *</FormLabel>
+                                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                    <FormControl>
+                                      <SelectTrigger className="w-full h-12 px-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-300">
+                                        <SelectValue />
+                                      </SelectTrigger>
+                                    </FormControl>
+                                    <SelectContent>
+                                      <SelectItem value="individual">Basic Membership - TBD</SelectItem>
+                                      <SelectItem value="team">Teachers Membership - Free</SelectItem>
+                                      <SelectItem value="team">Alumni Membership - Free</SelectItem>
+                                    </SelectContent>
+                                  </Select>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                          </div>
+                        </div>
 
-                      {/* Academic Information */}
-                      <div className="grid grid-cols-3 gap-4">
-                        <FormField
-                          control={form.control}
-                          name="campus_id"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Campus ID</FormLabel>
-                              <FormControl>
-                                <Input placeholder="MAIN_CAMPUS" {...field} />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                        <FormField
-                          control={form.control}
-                          name="program_id"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Program ID</FormLabel>
-                              <FormControl>
-                                <Input placeholder="BTECH_CS" {...field} />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                        <FormField
-                          control={form.control}
-                          name="year_of_study"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Year of Study</FormLabel>
-                              <FormControl>
-                                <Input placeholder="2021" {...field} />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                      </div>
+                        {/* Document Upload Section */}
+                        <div className="space-y-6">
+                          <div className="flex items-center gap-3 pb-4 border-b border-gray-200 dark:border-gray-700">
+                            <div className="w-8 h-8 rounded-full flex items-center justify-center bg-blue-100 dark:bg-blue-900/30">
+                              <span className="font-bold text-blue-600 dark:text-blue-400">3</span>
+                            </div>
+                            <h3 className="text-xl font-semibold text-gray-900 dark:text-white">Document Upload</h3>
+                          </div>
+                          
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <FormField
+                              control={form.control}
+                              name="photo_file"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel className="block text-gray-700 dark:text-gray-300 font-medium mb-2">📸 Student Photo *</FormLabel>
+                                  <FormControl>
+                                    <Input 
+                                      type="file" 
+                                      accept="image/*"
+                                      className="w-full h-12 px-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-300"
+                                      {...field} 
+                                    />
+                                  </FormControl>
+                                  <p className="text-xs text-gray-500 mt-1">Max file size: 5MB. Formats: JPG, PNG, WebP</p>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                            <FormField
+                              control={form.control}
+                              name="id_card_file"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel className="block text-gray-700 dark:text-gray-300 font-medium mb-2">🆔 ID Card *</FormLabel>
+                                  <FormControl>
+                                    <Input 
+                                      type="file" 
+                                      accept="image/*"
+                                      className="w-full h-12 px-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-300"
+                                      {...field} 
+                                    />
+                                  </FormControl>
+                                  <p className="text-xs text-gray-500 mt-1">Max file size: 5MB. Formats: JPG, PNG, WebP</p>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                            <FormField
+                              control={form.control}
+                              name="payment_screenshot"
+                              render={({ field }) => (
+                                <FormItem className="md:col-span-2">
+                                  <FormLabel className="block text-gray-700 dark:text-gray-300 font-medium mb-2">💳 Payment Screenshot *</FormLabel>
+                                  <FormControl>
+                                    <Input 
+                                      type="file" 
+                                      accept="image/*"
+                                      className="w-full h-12 px-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-300"
+                                      {...field} 
+                                    />
+                                  </FormControl>
+                                  <p className="text-xs text-gray-500 mt-1">Max file size: 5MB. Formats: JPG, PNG, WebP</p>
+                                  <div className="mt-2 p-3 bg-amber-50 dark:bg-amber-900/20 rounded-lg border border-amber-200 dark:border-amber-800">
+                                    <div className="text-sm text-amber-700 dark:text-amber-300">
+                                      <div className="font-medium mb-1">💡 Payment Required for Basic Membership</div>
+                                      <div className="text-xs">Please upload a screenshot of the payment confirmation after completing the payment process.</div>
+                                    </div>
+                                  </div>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                          </div>
+                        </div>
 
-                      {/* Department and Status */}
-                      <div className="grid grid-cols-2 gap-4">
-                        <FormField
-                          control={form.control}
-                          name="department_id"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Department ID</FormLabel>
-                              <FormControl>
-                                <Input placeholder="CS" {...field} />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                        <FormField
-                          control={form.control}
-                          name="status"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Status*</FormLabel>
-                              <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                <FormControl>
-                                  <SelectTrigger>
-                                    <SelectValue />
-                                  </SelectTrigger>
-                                </FormControl>
-                                <SelectContent>
-                                  <SelectItem value="pending">Pending</SelectItem>
-                                  <SelectItem value="approved">Approved</SelectItem>
-                                  <SelectItem value="rejected">Rejected</SelectItem>
-                                </SelectContent>
-                              </Select>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                      </div>
-
-                      {/* Membership and Team Information */}
-                      <div className="grid grid-cols-2 gap-4">
-                        <FormField
-                          control={form.control}
-                          name="membership_type"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Membership Type</FormLabel>
-                              <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                <FormControl>
-                                  <SelectTrigger>
-                                    <SelectValue />
-                                  </SelectTrigger>
-                                </FormControl>
-                                <SelectContent>
-                                  <SelectItem value="individual">Individual</SelectItem>
-                                  <SelectItem value="team">Team</SelectItem>
-                                </SelectContent>
-                              </Select>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                        <FormField
-                          control={form.control}
-                          name="team_name"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Team Name</FormLabel>
-                              <FormControl>
-                                <Input placeholder="TechInnovators" {...field} />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                      </div>
-
-                      {/* Optional project-related fields (keeping for compatibility) */}
-                      <FormField
-                        control={form.control}
-                        name="project_title"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Project Title</FormLabel>
-                            <FormControl>
-                              <Input placeholder="AI-Based Healthcare System" {...field} />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-
-                      <div className="flex justify-end gap-2">
-                        <Button type="button" variant="outline" onClick={() => setCreateModalOpen(false)}>
-                          Cancel
-                        </Button>
-                        <Button type="submit">Create Student</Button>
-                      </div>
-                    </form>
-                  </Form>
+                        {/* Action Buttons */}
+                        <div className="flex flex-col sm:flex-row gap-4 justify-between items-center pt-6 border-t border-gray-200 dark:border-gray-700">
+                          <Button 
+                            type="button" 
+                            variant="outline" 
+                            onClick={() => setCreateModalOpen(false)}
+                            className="px-6 py-3 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 transition-colors"
+                          >
+                            Cancel
+                          </Button>
+                          <Button 
+                            type="submit"
+                            className="px-8 py-3 text-white font-semibold rounded-xl shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none flex items-center gap-2"
+                            style={{ background: 'linear-gradient(90deg, rgb(31, 50, 75) 0%, rgb(36, 53, 72) 50%, rgb(42, 63, 85) 100%)' }}
+                          >
+                            <Plus className="h-4 w-4" />
+                            Create Registration
+                          </Button>
+                        </div>
+                      </form>
+                    </Form>
+                  </div>
                 </DialogContent>
               </Dialog>
             </div>

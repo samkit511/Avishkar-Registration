@@ -1,7 +1,9 @@
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+import { GoogleOAuthProvider } from '@react-oauth/google';
 import "./styles/image-optimization.css";
 import { AuthProvider } from "./contexts/AuthContext";
 import ErrorBoundary from "./components/ErrorBoundary-Safe";
+import ProtectedRoute from "./components/auth/ProtectedRoute";
 
 // Step 1: Start with just Home page components
 import { Footer } from "./components/layout/Footer";
@@ -18,16 +20,20 @@ import Data from './pages/Data';
 // We'll add these back one by one after testing
 // import AdminRoute from "./components/auth/AdminRoute";
 // import Dashboard from './pages/Dashboard'
-// import Login from "./pages/Login";
+import Login from "./pages/Login";
 // import SignUp from "./pages/SignUp";
 // import PaymentSuccess from './pages/PaymentSuccess';
 // import SecurityDashboard from './pages/SecurityDashboard';
 // import NotFound from "./pages/NotFound";
 
 function App() {
+  // Use a temporary client ID for development - you'll need to get a real one from Google Cloud Console
+  const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID || "your-google-client-id-here.googleusercontent.com";
+  
   return (
-    <AuthProvider>
-      <Router>
+    <GoogleOAuthProvider clientId={googleClientId}>
+      <AuthProvider>
+        <Router>
         <Routes>
           {/* Step 1: Only Home page - Let's verify this works */}
           <Route path="/" element={
@@ -66,24 +72,26 @@ function App() {
           } />
           
           <Route path="/data" element={
-            <div className="min-h-screen flex flex-col">
-              <Header />
-              <main className="flex-grow">
-                <ErrorBoundary>
-                  <Data />
-                </ErrorBoundary>
-              </main>
-              <Footer />
-            </div>
+            <ProtectedRoute requireGoogleAuth={true}>
+              <div className="min-h-screen flex flex-col">
+                <Header />
+                <main className="flex-grow">
+                  <ErrorBoundary>
+                    <Data />
+                  </ErrorBoundary>
+                </main>
+                <Footer />
+              </div>
+            </ProtectedRoute>
           } />
           
           <Route path="/login" element={
             <div className="min-h-screen flex flex-col">
               <Header />
-              <main className="flex-grow p-8">
-                <h1 className="text-3xl font-bold">🔐 Login</h1>
-                <p className="text-gray-600 mt-4">Login page will be restored next...</p>
-                <a href="/" className="text-blue-500 underline mt-4 inline-block">← Back to Home</a>
+              <main className="flex-grow">
+                <ErrorBoundary>
+                  <Login />
+                </ErrorBoundary>
               </main>
               <Footer />
             </div>
@@ -120,8 +128,9 @@ function App() {
             </div>
           } />
         </Routes>
-      </Router>
-    </AuthProvider>
+        </Router>
+      </AuthProvider>
+    </GoogleOAuthProvider>
   );
 }
 

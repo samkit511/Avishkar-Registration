@@ -1,91 +1,86 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { useAuth } from "@/contexts/AuthContext";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../contexts/AuthContext";
+import { AnimatedBackground } from "../components/ui/animated-background";
+import GoogleLogin from "../components/auth/GoogleLogin";
 
 export default function Login() {
   const navigate = useNavigate();
   const { session } = useAuth();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
 
-  // Simple form submission handler
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  // Google OAuth handlers
+  const handleGoogleLoginSuccess = (user: any) => {
     setErrorMsg(null);
-    
-    // Since authentication is disabled, just redirect to admin
-    console.log('[Login] Authentication bypassed, redirecting to admin');
-    navigate('/admin');
+    console.log('[Login] Google OAuth successful:', user.email);
+    navigate('/data'); // Redirect to data page after successful login
+  };
+
+  const handleGoogleLoginError = (error: string) => {
+    setErrorMsg(error);
+    console.log('[Login] Google OAuth error:', error);
   };
 
   return (
-    <div className="flex items-center justify-center min-h-screen bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-md w-full space-y-8">
-        <div>
-          <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900">
-            Admin Login
-          </h2>
-          <p className="mt-2 text-center text-sm text-gray-600">
-            Access the admin dashboard
-          </p>
-        </div>
-        
-        {errorMsg && (
-          <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded relative" role="alert">
-            <span className="block sm:inline">{errorMsg}</span>
-          </div>
-        )}
-        
-        <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
-          <div className="rounded-md shadow-sm -space-y-px">
-            <div>
-              <label htmlFor="email-address" className="sr-only">
-                Email address
-              </label>
-              <input
-                id="email-address"
-                name="email"
-                type="email"
-                autoComplete="email"
-                className="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-t-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 focus:z-10 sm:text-sm"
-                placeholder="Email address"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-              />
-            </div>
-            <div>
-              <label htmlFor="password" className="sr-only">
-                Password
-              </label>
-              <input
-                id="password"
-                name="password"
-                type="password"
-                autoComplete="current-password"
-                className="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-b-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 focus:z-10 sm:text-sm"
-                placeholder="Password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-            </div>
-          </div>
-
-          <div>
-            <button
-              type="submit"
-              className="group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
-            >
-              Sign in to Admin Dashboard
-            </button>
-          </div>
-          
-          <div className="text-center">
-            <p className="text-sm text-gray-500">
-              Authentication is disabled for development
+    <div className="relative min-h-screen">
+      <AnimatedBackground />
+      
+      <div className="relative flex items-center justify-center min-h-screen py-12 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-lg w-full space-y-12">
+          {/* Header */}
+          <div className="text-center animate-fadeInUp">
+            <Link to="/" className="inline-block mb-12 group hover:scale-105 transition-transform duration-300">
+              <div className="text-4xl font-bold bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 bg-clip-text text-transparent mb-2">
+                AVISHKAR
+              </div>
+              <div className="text-sm text-gray-600 dark:text-gray-400 font-medium tracking-wide">Innovation Platform</div>
+            </Link>
+            
+            <h2 className="text-5xl font-bold text-gray-900 dark:text-white mb-4 tracking-tight">
+              Welcome Back
+            </h2>
+            <p className="text-lg text-gray-600 dark:text-gray-400 max-w-sm mx-auto leading-relaxed">
+              Sign in with your Google account to access the admin dashboard
             </p>
           </div>
-        </form>
+
+          {/* Login Card */}
+          <div className="bg-white/95 dark:bg-gray-800/95 backdrop-blur-lg rounded-3xl shadow-2xl border border-gray-200/50 dark:border-gray-700/50 p-10 animate-slideInUp">
+            
+            {errorMsg && (
+              <div className="mb-8 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-700 text-red-700 dark:text-red-300 px-6 py-4 rounded-xl animate-shake" role="alert">
+                <span className="block sm:inline font-medium">{errorMsg}</span>
+              </div>
+            )}
+
+            {/* Google OAuth Button */}
+            <GoogleLogin 
+              onSuccess={handleGoogleLoginSuccess}
+              onError={handleGoogleLoginError}
+            />
+
+
+          </div>
+
+          {/* Footer Links */}
+          <div className="text-center space-y-4 animate-fadeInUp">
+            <div className="text-center">
+              <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
+                🔒 Access restricted to authorized admin accounts only
+              </p>
+              <Link 
+                to="/" 
+                className="inline-flex items-center gap-2 text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100 font-medium hover:scale-105 transition-all duration-200"
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                </svg>
+                Back to Home
+              </Link>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );

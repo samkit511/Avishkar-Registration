@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import { Button } from "../ui/button";
 import { LoadingSpinner } from "../ui/loading-spinner";
+import { clearStoredUser, getStoredUser } from "../auth/GoogleLogin";
 
 export function Header() {
   const { session, user, logout } = useAuth();
@@ -10,13 +11,35 @@ export function Header() {
   const location = useLocation();
   const [loggingOut, setLoggingOut] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [googleUser, setGoogleUser] = useState(null);
+  
+  // Check if user is logged in via Google OAuth on component mount and updates
+  useEffect(() => {
+    const checkGoogleUser = () => {
+      const storedUser = getStoredUser();
+      setGoogleUser(storedUser);
+    };
+    
+    checkGoogleUser();
+    
+    // Check periodically in case user logs in/out in another tab
+    const interval = setInterval(checkGoogleUser, 5000);
+    
+    return () => clearInterval(interval);
+  }, []);
 
   const handleLogout = async () => {
     if (loggingOut) return;
     setLoggingOut(true);
     try {
+      // Clear Google OAuth data if user is logged in via Google
+      if (googleUser) {
+        clearStoredUser();
+        setGoogleUser(null); // Update local state immediately
+      }
+      // Also clear regular auth context
       await logout();
-      navigate("/login", { replace: true });
+      navigate("/", { replace: true }); // Redirect to home instead of login
     } catch (e) {
       console.error("Unexpected logout error:", e);
     } finally {
@@ -98,11 +121,11 @@ export function Header() {
 
             {/* User Menu & Controls */}
             <div className="flex items-center gap-3">
-              {session ? (
+              {(session || googleUser) ? (
                 <div className="flex items-center gap-2">
                   <div className="hidden sm:flex items-center px-3 py-2 rounded-lg bg-white/10 text-white text-sm">
                     <div className="w-2 h-2 bg-green-400 rounded-full mr-2" />
-                    {user?.email?.split('@')[0] ?? 'User'}
+                    {googleUser ? 'admin' : (user?.email?.split('@')[0] ?? 'User')}
                   </div>
                   <Button 
                     onClick={handleLogout} 

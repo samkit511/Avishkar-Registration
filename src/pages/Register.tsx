@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import {
@@ -59,6 +59,20 @@ const formSchema = z.object({
     .refine((files) => files && files.length > 0, "ID card photo is required.")
     .refine((files) => files?.[0]?.size <= MAX_FILE_SIZE, `Max file size is 5MB.`)
     .refine((files) => ACCEPTED_IMAGE_TYPES.includes(files?.[0]?.type), "Only .jpg, .jpeg, .png and .webp formats are supported."),
+  payment_screenshot: z.instanceof(FileList)
+    .optional()
+    .refine((files) => !files || files.length === 0 || files?.[0]?.size <= MAX_FILE_SIZE, `Max file size is 5MB.`)
+    .refine((files) => !files || files.length === 0 || ACCEPTED_IMAGE_TYPES.includes(files?.[0]?.type), "Only .jpg, .jpeg, .png and .webp formats are supported."),
+})
+.superRefine((data, ctx) => {
+  // Conditional validation: payment screenshot is required for Basic membership
+  if (data.membership_type === "Basic" && (!data.payment_screenshot || data.payment_screenshot.length === 0)) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "Payment screenshot is required for Basic membership",
+      path: ["payment_screenshot"],
+    });
+  }
 });
 
 export default function Register() {
@@ -135,11 +149,23 @@ export default function Register() {
     },
   });
 
+  // Watch membership type for conditional rendering
+  const watchedMembershipType = useWatch({
+    control: form.control,
+    name: "membership_type",
+    defaultValue: "Basic"
+  });
+
+  // Debug: Log membership type changes
+  useEffect(() => {
+    console.log('Membership type changed to:', watchedMembershipType);
+  }, [watchedMembershipType]);
+
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setSubmitStatus("loading");
     setSubmitMessage("");
     
-    const { photo, id_card, address, first_name, last_name, ...studentData } = values;
+    const { photo, id_card, payment_screenshot, address, first_name, last_name, ...studentData } = values;
 
     const uploadFile = async (file: File, bucket: string) => {
       const fileName = `${Date.now()}_${file.name}`;
@@ -156,8 +182,11 @@ export default function Register() {
 
     const photoSelected = Boolean(photo?.[0]);
     const idCardSelected = Boolean(id_card?.[0]);
+    const paymentScreenshotSelected = Boolean(payment_screenshot?.[0]);
+    
     const photoUrl = photoSelected ? await uploadFile(photo![0], 'student_photos') : null;
     const idCardUrl = idCardSelected ? await uploadFile(id_card![0], 'id_cards') : null;
+    const paymentScreenshotUrl = paymentScreenshotSelected ? await uploadFile(payment_screenshot![0], 'payment_screenshots') : null;
 
     if (photoSelected && !photoUrl) {
       setSubmitStatus("error");
@@ -167,6 +196,11 @@ export default function Register() {
     if (idCardSelected && !idCardUrl) {
       setSubmitStatus("error");
       setSubmitMessage("ID card upload failed. Please try again.");
+      return;
+    }
+    if (paymentScreenshotSelected && !paymentScreenshotUrl) {
+      setSubmitStatus("error");
+      setSubmitMessage("Payment screenshot upload failed. Please try again.");
       return;
     }
 
@@ -611,6 +645,16 @@ export default function Register() {
                         <h3 className="text-xl font-semibold text-gray-900 dark:text-white">Document Upload</h3>
                       </div>
                       
+                      {/* Debug Info - Remove this in production */}
+                      <div className="mb-4 p-2 bg-yellow-50 dark:bg-yellow-900/20 rounded border border-yellow-200 dark:border-yellow-800">
+                        <p className="text-sm text-yellow-700 dark:text-yellow-300">
+                          <strong>Debug:</strong> Current membership type: {watchedMembershipType || 'Not selected'}
+                        </p>
+                        <p className="text-xs text-yellow-600 dark:text-yellow-400">
+                          Payment screenshot should {watchedMembershipType === "Basic" ? 'show' : 'be hidden'}
+                        </p>
+                      </div>
+                      
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <FormField
                           control={form.control}
@@ -622,11 +666,12 @@ export default function Register() {
                                 <Input 
                                   type="file" 
                                   accept="image/*" 
-                                  className="h-12 rounded-xl border-gray-200 dark:border-gray-700 focus:ring-2 focus:border-transparent transition-all duration-300"
-                                  style={{ focusRingColor: '#1F324B' }}
+                                  required
+                                  className="w-full h-12 px-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-300"
                                   onChange={(e) => field.onChange(e.target.files)} 
                                 />
                               </FormControl>
+                              <p className="text-xs text-gray-500 mt-1">Max file size: 5MB. Formats: JPG, PNG, WebP</p>
                               <FormMessage />
                             </FormItem>
                           )}
@@ -641,15 +686,45 @@ export default function Register() {
                                 <Input 
                                   type="file" 
                                   accept="image/*" 
-                                  className="h-12 rounded-xl border-gray-200 dark:border-gray-700 focus:ring-2 focus:border-transparent transition-all duration-300"
-                                  style={{ focusRingColor: '#1F324B' }}
+                                  required
+                                  className="w-full h-12 px-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-300"
                                   onChange={(e) => field.onChange(e.target.files)} 
                                 />
                               </FormControl>
+                              <p className="text-xs text-gray-500 mt-1">Max file size: 5MB. Formats: JPG, PNG, WebP</p>
                               <FormMessage />
                             </FormItem>
                           )}
                         />
+                        {/* Conditional Payment Screenshot Upload - Only for Basic Membership */}
+                        {watchedMembershipType === "Basic" && (
+                          <FormField
+                            control={form.control}
+                            name="payment_screenshot"
+                            render={({ field }) => (
+                              <FormItem className="md:col-span-2">
+                                <FormLabel className="text-gray-700 dark:text-gray-300 font-medium">💳 Payment Screenshot *</FormLabel>
+                                <FormControl>
+                                  <Input 
+                                    type="file" 
+                                    accept="image/*" 
+                                    required
+                                    className="w-full h-12 px-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-300"
+                                    onChange={(e) => field.onChange(e.target.files)} 
+                                  />
+                                </FormControl>
+                                <p className="text-xs text-gray-500 mt-1">Max file size: 5MB. Formats: JPG, PNG, WebP</p>
+                                <div className="mt-2 p-3 bg-amber-50 dark:bg-amber-900/20 rounded-lg border border-amber-200 dark:border-amber-800">
+                                  <div className="text-sm text-amber-700 dark:text-amber-300">
+                                    <div className="font-medium mb-1">💡 Payment Required for Basic Membership</div>
+                                    <div className="text-xs">Please upload a screenshot of your payment confirmation after completing the payment process.</div>
+                                  </div>
+                                </div>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                        )}
                       </div>
                     </div>
 

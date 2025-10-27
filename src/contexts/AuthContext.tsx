@@ -11,9 +11,9 @@ interface AuthContextType {
 }
 
 const AuthContext = createContext<AuthContextType>({ 
-  session: { authenticated: true }, 
-  user: { email: 'admin@local.dev', name: 'Local Admin' }, 
-  role: 'admin', 
+  session: null, 
+  user: null, 
+  role: 'guest', 
   logout: async () => {},
   isLoading: false,
   timeUntilInactive: 0,
@@ -21,15 +21,15 @@ const AuthContext = createContext<AuthContextType>({
 });
 
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
-  console.log('[AuthContext] Authentication disabled - providing admin access');
+  console.log('[AuthContext] Authentication context providing logged-out state by default');
   
-  // Provide static values bypassing all authentication
+  // Provide logged-out state by default - authentication is handled by Google OAuth
   const authValues = {
-    session: { authenticated: true },
-    user: { email: 'admin@local.dev', name: 'Local Admin' },
-    role: 'admin',
+    session: null,
+    user: null,
+    role: 'guest',
     logout: async () => {
-      console.log('[AuthContext] Logout called - no action needed');
+      console.log('[AuthContext] Logout called - no action needed (Google OAuth handles this)');
     },
     isLoading: false,
     timeUntilInactive: 0,

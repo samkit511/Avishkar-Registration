@@ -172,7 +172,19 @@ export default function Data() {
   const [actionLoading, setActionLoading] = useState('');
   
   // Section navigation
-  const [activeSection, setActiveSection] = useState<'crud' | 'analytics' | 'export' | ''>('');
+  const [activeSection, setActiveSection] = useState<'crud' | 'analytics' | 'export' | 'drive' | ''>('');
+  
+  // Google Drive settings state
+  const [driveSettings, setDriveSettings] = useState([]);
+  const [driveLoading, setDriveLoading] = useState(false);
+  const [driveModalOpen, setDriveModalOpen] = useState(false);
+  const [currentDriveSetting, setCurrentDriveSetting] = useState(null);
+  const [driveFormData, setDriveFormData] = useState({
+    category: '',
+    drive_link: '',
+    description: '',
+    is_active: true
+  });
 
   // Filter registrations based on search and filters
   const filteredRegistrations = registrations.filter(registration => {
@@ -468,190 +480,248 @@ export default function Data() {
     URL.revokeObjectURL(url);
   };
 
+  // Google Drive Settings Functions
+  const fetchDriveSettings = async () => {
+    setDriveLoading(true);
+    try {
+      // Simulated API call - replace with actual API when backend is connected
+      setTimeout(() => {
+        const mockSettings = [
+          { id: 1, category: 'student_photos', drive_link: 'https://drive.google.com/drive/folders/student-photos', description: 'Student photo uploads', is_active: true },
+          { id: 2, category: 'id_cards', drive_link: 'https://drive.google.com/drive/folders/id-cards', description: 'Student ID card uploads', is_active: true },
+          { id: 3, category: 'payment_screenshots', drive_link: 'https://drive.google.com/drive/folders/payments', description: 'Payment confirmation screenshots', is_active: false }
+        ];
+        setDriveSettings(mockSettings);
+        setDriveLoading(false);
+      }, 500);
+    } catch (error) {
+      console.error('Error fetching drive settings:', error);
+      setDriveLoading(false);
+    }
+  };
+
+  const handleDriveFormSubmit = () => {
+    setActionLoading('drive-save');
+    setTimeout(() => {
+      if (currentDriveSetting) {
+        // Update existing setting
+        setDriveSettings(prev => prev.map(setting => 
+          setting.id === currentDriveSetting.id 
+            ? { ...setting, ...driveFormData, updated_at: new Date().toISOString() }
+            : setting
+        ));
+        alert('Google Drive setting updated successfully!');
+      } else {
+        // Create new setting
+        const newSetting = {
+          id: Date.now(),
+          ...driveFormData,
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        };
+        setDriveSettings(prev => [newSetting, ...prev]);
+        alert('Google Drive setting created successfully!');
+      }
+      setDriveModalOpen(false);
+      setCurrentDriveSetting(null);
+      setDriveFormData({ category: '', drive_link: '', description: '', is_active: true });
+      setActionLoading('');
+    }, 1000);
+  };
+
+  const handleDeleteDriveSetting = (setting: any) => {
+    setActionLoading(`drive-delete-${setting.id}`);
+    setTimeout(() => {
+      setDriveSettings(prev => prev.filter(s => s.id !== setting.id));
+      alert('Google Drive setting deleted successfully!');
+      setActionLoading('');
+    }, 800);
+  };
+
+  const openDriveModal = (setting?: any) => {
+    if (setting) {
+      setCurrentDriveSetting(setting);
+      setDriveFormData({
+        category: setting.category,
+        drive_link: setting.drive_link,
+        description: setting.description || '',
+        is_active: setting.is_active
+      });
+    } else {
+      setCurrentDriveSetting(null);
+      setDriveFormData({ category: '', drive_link: '', description: '', is_active: true });
+    }
+    setDriveModalOpen(true);
+  };
+
+  // Load drive settings when drive section is opened
+  const handleDriveSectionOpen = () => {
+    setActiveSection('drive');
+    fetchDriveSettings();
+  };
+
+  const getCategoryDisplayName = (category: string) => {
+    const names = {
+      'student_photos': 'Student Photos',
+      'id_cards': 'ID Cards',
+      'payment_screenshots': 'Payment Screenshots',
+      'documents': 'Documents',
+      'certificates': 'Certificates',
+      'other': 'Other Files'
+    };
+    return names[category] || category;
+  };
+
   return (
     <div className="relative min-h-screen">
       <AnimatedBackground />
       
       <div className="relative p-4 md:p-6 lg:p-8">
         {/* Header */}
-        <div className="mb-8">
-          <div className="flex items-center gap-4 mb-6">
+        <div className="mb-12 animate-fadeInUp">
+          <div className="flex items-center gap-4 mb-8">
             <Link
               to="/"
-              className="flex items-center gap-2 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 transition-colors"
+              className="group flex items-center gap-3 px-4 py-2 rounded-xl text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-800 transition-all duration-200"
             >
-              <ArrowLeft className="h-5 w-5" />
-              Back to Home
+              <ArrowLeft className="h-5 w-5 group-hover:scale-110 transition-transform duration-200" />
+              <span className="font-medium">Back to Home</span>
             </Link>
           </div>
           
           <div className="text-center">
-            <div className="inline-flex items-center gap-2 px-6 py-3 rounded-full mb-6 bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300">
-              <FileSpreadsheet className="h-5 w-5" />
-              <span className="font-semibold">Registration Data</span>
+            <div className="inline-flex items-center gap-3 px-8 py-4 rounded-2xl mb-8 bg-gradient-to-r from-blue-100 to-indigo-100 dark:from-blue-900/30 dark:to-indigo-900/30 text-blue-700 dark:text-blue-300 shadow-lg">
+              <FileSpreadsheet className="h-6 w-6" />
+              <span className="font-bold text-lg">Registration Data Hub</span>
             </div>
-            <h1 className="text-4xl md:text-5xl font-bold text-gray-900 dark:text-white mb-4">
+            <h1 className="text-5xl md:text-6xl font-bold text-gray-900 dark:text-white mb-6 tracking-tight">
               AVISHKAR Registrations
             </h1>
-            <p className="text-xl text-gray-600 dark:text-gray-400 max-w-3xl mx-auto">
-              View and explore student registration data for the AVISHKAR innovation program.
+            <p className="text-xl text-gray-600 dark:text-gray-400 max-w-4xl mx-auto leading-relaxed">
+              Manage, analyze, and explore student registration data for the AVISHKAR innovation program.
             </p>
           </div>
         </div>
 
-        {/* Three Equal Sections Layout */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        {/* Four Equal Sections Layout */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-10 mb-16">
           
           {/* CRUD Operations Section */}
-          <div className="relative">
-            <div className="absolute inset-0 bg-gradient-to-br from-blue-500/10 via-sky-400/5 to-indigo-500/10 rounded-3xl"></div>
-            <div className="relative p-8">
+          <div className="group relative animate-slideInUp" style={{animationDelay: '0.1s'}}>
+            <div className="absolute inset-0 bg-gradient-to-br from-blue-500/15 via-sky-400/10 to-indigo-500/15 rounded-3xl group-hover:scale-105 transition-transform duration-300"></div>
+            <div className="relative p-10 h-full flex flex-col">
               <div className="text-center mb-8">
-                <div className="w-16 h-16 bg-blue-500/10 rounded-2xl flex items-center justify-center mx-auto mb-4">
-                  <Edit className="h-8 w-8 text-blue-600" />
+                <div className="w-20 h-20 bg-blue-500/15 rounded-3xl flex items-center justify-center mx-auto mb-6 group-hover:scale-110 transition-transform duration-300">
+                  <Edit className="h-10 w-10 text-blue-600" />
                 </div>
-                <h3 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">CRUD Operations</h3>
-                <p className="text-gray-600 dark:text-gray-400 text-sm">Create, Read, Update, and Delete student registrations</p>
+                <h3 className="text-3xl font-bold text-gray-900 dark:text-white mb-3">CRUD Operations</h3>
+                <p className="text-gray-600 dark:text-gray-400 text-base leading-relaxed">Create, Read, Update, and Delete student registrations with ease</p>
               </div>
               
               {/* CRUD Action Buttons */}
-              <div className="space-y-4">
+              <div className="flex-1 flex flex-col justify-center">
                 <Button 
                   onClick={() => setActiveSection('crud')}
-                  className="w-full flex items-center gap-3 p-4 h-auto bg-white/80 hover:bg-white border border-blue-200 text-gray-900 hover:text-blue-600 transition-all duration-200"
+                  className="w-full flex items-center gap-4 p-6 h-auto bg-white/90 hover:bg-white border-2 border-blue-200 hover:border-blue-300 text-gray-900 hover:text-blue-600 rounded-2xl shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-300"
                 >
-                  <Plus className="h-5 w-5" />
+                  <Plus className="h-6 w-6" />
                   <div className="text-left">
-                    <div className="font-semibold">Manage Data</div>
-                    <div className="text-sm opacity-70">Add, edit, delete registrations</div>
+                    <div className="font-bold text-lg">Manage Data</div>
+                    <div className="text-sm opacity-80">Add, edit, delete registrations</div>
                   </div>
                 </Button>
-                
-                <div className="bg-white/50 backdrop-blur-sm rounded-lg p-4 border border-blue-100">
-                  <div className="text-sm text-gray-600 dark:text-gray-400 mb-3">Quick Stats:</div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="text-center">
-                      <div className="text-lg font-bold text-blue-600">{stats.total}</div>
-                      <div className="text-xs text-gray-500">Total</div>
-                    </div>
-                    <div className="text-center">
-                      <div className="text-lg font-bold text-yellow-600">{stats.pending}</div>
-                      <div className="text-xs text-gray-500">Pending</div>
-                    </div>
-                  </div>
-                </div>
               </div>
+          </div>
+        </div>
+
+        {/* Google Drive Settings Section (moved just below CRUD) */}
+        <div className="group relative animate-slideInUp" style={{animationDelay: '0.2s'}}>
+          <div className="absolute inset-0 bg-gradient-to-br from-orange-500/15 via-amber-400/10 to-yellow-500/15 rounded-3xl group-hover:scale-105 transition-transform duration-300"></div>
+          <div className="relative p-10 h-full flex flex-col">
+            <div className="text-center mb-8">
+              <div className="w-20 h-20 bg-orange-500/15 rounded-3xl flex items-center justify-center mx-auto mb-6 group-hover:scale-110 transition-transform duration-300">
+                <svg className="h-10 w-10 text-orange-600" fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M21.9 8.89l-1.05-4.28c-.22-.9-1-1.61-1.93-1.61H5.08C4.15 3 3.36 3.71 3.14 4.61L2.1 8.89c-.24 1.02-.02 2.06.61 2.85L12 21.5l9.29-9.76c.63-.79.85-1.83.61-2.85zM7.02 6.54L8.54 8.06 10.06 6.54 11.58 8.06 13.1 6.54 14.62 8.06 16.14 6.54 17.66 8.06H6.5L7.02 6.54z"/>
+                </svg>
+              </div>
+              <h3 className="text-3xl font-bold text-gray-900 dark:text-white mb-3">Google Drive</h3>
+              <p className="text-gray-600 dark:text-gray-400 text-base leading-relaxed">Configure Google Drive links for organized file uploads and storage</p>
+            </div>
+            
+            {/* Google Drive Action Button */}
+            <div className="flex-1 flex flex-col justify-center">
+              <Button 
+                onClick={handleDriveSectionOpen}
+                className="w-full flex items-center gap-4 p-6 h-auto bg-white/90 hover:bg-white border-2 border-orange-200 hover:border-orange-300 text-gray-900 hover:text-orange-600 rounded-2xl shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-300"
+              >
+                <svg className="h-6 w-6" fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M21.9 8.89l-1.05-4.28c-.22-.9-1-1.61-1.93-1.61H5.08C4.15 3 3.36 3.71 3.14 4.61L2.1 8.89c-.24 1.02-.02 2.06.61 2.85L12 21.5l9.29-9.76c.63-.79.85-1.83.61-2.85zM7.02 6.54L8.54 8.06 10.06 6.54 11.58 8.06 13.1 6.54 14.62 8.06 16.14 6.54 17.66 8.06H6.5L7.02 6.54z"/>
+                </svg>
+                <div className="text-left">
+                  <div className="font-bold text-lg">Drive Settings</div>
+                  <div className="text-sm opacity-80">Manage upload destinations</div>
+                </div>
+              </Button>
             </div>
           </div>
+        </div>
 
           {/* Analytics Section */}
-          <div className="relative">
-            <div className="absolute inset-0 bg-gradient-to-br from-green-500/10 via-emerald-400/5 to-teal-500/10 rounded-3xl"></div>
-            <div className="relative p-8">
+          <div className="group relative animate-slideInUp" style={{animationDelay: '0.3s'}}>
+            <div className="absolute inset-0 bg-gradient-to-br from-green-500/15 via-emerald-400/10 to-teal-500/15 rounded-3xl group-hover:scale-105 transition-transform duration-300"></div>
+            <div className="relative p-10 h-full flex flex-col">
               <div className="text-center mb-8">
-                <div className="w-16 h-16 bg-green-500/10 rounded-2xl flex items-center justify-center mx-auto mb-4">
-                  <TrendingUp className="h-8 w-8 text-green-600" />
+                <div className="w-20 h-20 bg-green-500/15 rounded-3xl flex items-center justify-center mx-auto mb-6 group-hover:scale-110 transition-transform duration-300">
+                  <TrendingUp className="h-10 w-10 text-green-600" />
                 </div>
-                <h3 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">Analytics</h3>
-                <p className="text-gray-600 dark:text-gray-400 text-sm">View detailed statistics and insights</p>
+                <h3 className="text-3xl font-bold text-gray-900 dark:text-white mb-3">Analytics</h3>
+                <p className="text-gray-600 dark:text-gray-400 text-base leading-relaxed">Comprehensive statistics and data insights dashboard</p>
               </div>
               
               {/* Analytics Preview */}
-              <div className="space-y-4">
+              <div className="flex-1 flex flex-col justify-center">
                 <Button 
                   onClick={() => setActiveSection('analytics')}
-                  className="w-full flex items-center gap-3 p-4 h-auto bg-white/80 hover:bg-white border border-green-200 text-gray-900 hover:text-green-600 transition-all duration-200"
+                  className="w-full flex items-center gap-4 p-6 h-auto bg-white/90 hover:bg-white border-2 border-green-200 hover:border-green-300 text-gray-900 hover:text-green-600 rounded-2xl shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-300"
                 >
-                  <BarChart3 className="h-5 w-5" />
+                  <BarChart3 className="h-6 w-6" />
                   <div className="text-left">
-                    <div className="font-semibold">View Analytics</div>
-                    <div className="text-sm opacity-70">Charts, graphs, and insights</div>
+                    <div className="font-bold text-lg">View Analytics</div>
+                    <div className="text-sm opacity-80">Charts, graphs, and insights</div>
                   </div>
                 </Button>
-                
-                {/* Mini Analytics Preview */}
-                <div className="bg-white/50 backdrop-blur-sm rounded-lg p-4 border border-green-100">
-                  <div className="text-sm text-gray-600 dark:text-gray-400 mb-3">Membership Distribution:</div>
-                  <div className="space-y-2">
-                    <div className="flex justify-between items-center">
-                      <span className="text-xs">Basic</span>
-                      <div className="flex items-center gap-2">
-                        <div className="w-12 bg-gray-200 rounded-full h-1.5">
-                          <div className="bg-blue-500 h-1.5 rounded-full" style={{ width: `${stats.total > 0 ? (stats.basic / stats.total) * 100 : 0}%` }}></div>
-                        </div>
-                        <span className="text-xs font-medium w-4">{stats.basic}</span>
-                      </div>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <span className="text-xs">Teachers</span>
-                      <div className="flex items-center gap-2">
-                        <div className="w-12 bg-gray-200 rounded-full h-1.5">
-                          <div className="bg-purple-500 h-1.5 rounded-full" style={{ width: `${stats.total > 0 ? (stats.teachers / stats.total) * 100 : 0}%` }}></div>
-                        </div>
-                        <span className="text-xs font-medium w-4">{stats.teachers}</span>
-                      </div>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <span className="text-xs">Alumni</span>
-                      <div className="flex items-center gap-2">
-                        <div className="w-12 bg-gray-200 rounded-full h-1.5">
-                          <div className="bg-orange-500 h-1.5 rounded-full" style={{ width: `${stats.total > 0 ? (stats.alumni / stats.total) * 100 : 0}%` }}></div>
-                        </div>
-                        <span className="text-xs font-medium w-4">{stats.alumni}</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
               </div>
             </div>
           </div>
 
           {/* Data Export Section */}
-          <div className="relative">
-            <div className="absolute inset-0 bg-gradient-to-br from-purple-500/10 via-violet-400/5 to-indigo-500/10 rounded-3xl"></div>
-            <div className="relative p-8">
+          <div className="group relative animate-slideInUp" style={{animationDelay: '0.4s'}}>
+            <div className="absolute inset-0 bg-gradient-to-br from-purple-500/15 via-violet-400/10 to-indigo-500/15 rounded-3xl group-hover:scale-105 transition-transform duration-300"></div>
+            <div className="relative p-10 h-full flex flex-col">
               <div className="text-center mb-8">
-                <div className="w-16 h-16 bg-purple-500/10 rounded-2xl flex items-center justify-center mx-auto mb-4">
-                  <Download className="h-8 w-8 text-purple-600" />
+                <div className="w-20 h-20 bg-purple-500/15 rounded-3xl flex items-center justify-center mx-auto mb-6 group-hover:scale-110 transition-transform duration-300">
+                  <Download className="h-10 w-10 text-purple-600" />
                 </div>
-                <h3 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">Data Export</h3>
-                <p className="text-gray-600 dark:text-gray-400 text-sm">Export and manage registration data</p>
+                <h3 className="text-3xl font-bold text-gray-900 dark:text-white mb-3">Data Export</h3>
+                <p className="text-gray-600 dark:text-gray-400 text-base leading-relaxed">Export and download registration data in multiple formats</p>
               </div>
               
               {/* Export Action Buttons */}
-              <div className="space-y-4">
+              <div className="flex-1 flex flex-col justify-center">
                 <Button 
                   onClick={() => setActiveSection('export')}
-                  className="w-full flex items-center gap-3 p-4 h-auto bg-white/80 hover:bg-white border border-purple-200 text-gray-900 hover:text-purple-600 transition-all duration-200"
+                  className="w-full flex items-center gap-4 p-6 h-auto bg-white/90 hover:bg-white border-2 border-purple-200 hover:border-purple-300 text-gray-900 hover:text-purple-600 rounded-2xl shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-300"
                 >
-                  <FileSpreadsheet className="h-5 w-5" />
+                  <FileSpreadsheet className="h-6 w-6" />
                   <div className="text-left">
-                    <div className="font-semibold">Export Options</div>
-                    <div className="text-sm opacity-70">CSV, filtered exports</div>
+                    <div className="font-bold text-lg">Export Options</div>
+                    <div className="text-sm opacity-80">CSV, filtered exports</div>
                   </div>
                 </Button>
-                
-                {/* Quick Export */}
-                <div className="bg-white/50 backdrop-blur-sm rounded-lg p-4 border border-purple-100">
-                  <div className="text-sm text-gray-600 dark:text-gray-400 mb-3">Quick Actions:</div>
-                  <div className="space-y-2">
-                    <Button 
-                      onClick={handleExport} 
-                      size="sm" 
-                      variant="outline"
-                      className="w-full text-xs h-8 border-purple-200 hover:bg-purple-50"
-                    >
-                      <Download className="h-3 w-3 mr-2" />
-                      Export All ({stats.total})
-                    </Button>
-                    <div className="text-xs text-gray-500 text-center">
-                      Includes all registration data
-                    </div>
-                  </div>
-                </div>
               </div>
             </div>
           </div>
+
         </div>
 
         {/* CRUD Modal */}
@@ -1258,6 +1328,246 @@ export default function Data() {
           </div>
         )}
 
+        {/* Google Drive Settings Modal */}
+        {activeSection === 'drive' && (
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+            <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-6xl max-h-[95vh] overflow-y-auto">
+              <div className="p-6">
+                <div className="flex items-center justify-between mb-6">
+                  <h2 className="text-3xl font-bold text-gray-900 dark:text-white flex items-center gap-3">
+                    <svg className="h-8 w-8 text-orange-600" fill="currentColor" viewBox="0 0 24 24">
+                      <path d="M21.9 8.89l-1.05-4.28c-.22-.9-1-1.61-1.93-1.61H5.08C4.15 3 3.36 3.71 3.14 4.61L2.1 8.89c-.24 1.02-.02 2.06.61 2.85L12 21.5l9.29-9.76c.63-.79.85-1.83.61-2.85zM7.02 6.54L8.54 8.06 10.06 6.54 11.58 8.06 13.1 6.54 14.62 8.06 16.14 6.54 17.66 8.06H6.5L7.02 6.54z"/>
+                    </svg>
+                    Google Drive Settings
+                  </h2>
+                  <Button 
+                    onClick={() => setActiveSection('')}
+                    variant="outline"
+                    className="flex items-center gap-2"
+                  >
+                    <ArrowLeft className="h-4 w-4" />
+                    Back to Data
+                  </Button>
+                </div>
+
+                {/* Add New Drive Setting */}
+                <Card className="bg-white/95 dark:bg-gray-800/95 backdrop-blur-lg border border-gray-200/50 dark:border-gray-700/50 mb-6">
+                  <CardHeader>
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <CardTitle className="flex items-center gap-2">
+                          <Plus className="h-5 w-5" />
+                          Google Drive Upload Configuration
+                        </CardTitle>
+                        <CardDescription>
+                          Configure Google Drive folders for different types of file uploads
+                        </CardDescription>
+                      </div>
+                      <Button onClick={() => openDriveModal()} className="flex items-center gap-2">
+                        <Plus className="h-4 w-4" />
+                        Add Drive Link
+                      </Button>
+                    </div>
+                  </CardHeader>
+                </Card>
+
+                {/* Drive Settings List */}
+                {driveLoading ? (
+                  <div className="flex items-center justify-center py-12">
+                    <div className="text-center">
+                      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-orange-600 mx-auto mb-4"></div>
+                      <p className="text-gray-500">Loading Google Drive settings...</p>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="grid gap-4">
+                    {driveSettings.length === 0 ? (
+                      <Card className="bg-white/95 dark:bg-gray-800/95 backdrop-blur-lg border border-gray-200/50 dark:border-gray-700/50">
+                        <CardContent className="py-12 text-center">
+                          <svg className="h-12 w-12 text-gray-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2H5a2 2 0 00-2-2z" />
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="m3 7 9 6 9-6" />
+                          </svg>
+                          <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">No Drive Settings</h3>
+                          <p className="text-gray-500 mb-4">Configure Google Drive folders to organize student uploads</p>
+                          <Button onClick={() => openDriveModal()} className="flex items-center gap-2">
+                            <Plus className="h-4 w-4" />
+                            Add Your First Drive Link
+                          </Button>
+                        </CardContent>
+                      </Card>
+                    ) : (
+                      driveSettings.map((setting, index) => (
+                        <Card key={setting.id} className="bg-white/95 dark:bg-gray-800/95 backdrop-blur-lg border border-gray-200/50 dark:border-gray-700/50">
+                          <CardHeader>
+                            <div className="flex items-center justify-between">
+                              <div className="flex items-center gap-3">
+                                <div className={`w-3 h-3 rounded-full ${
+                                  setting.is_active ? 'bg-green-500' : 'bg-gray-400'
+                                }`}></div>
+                                <div>
+                                  <CardTitle className="text-lg">{getCategoryDisplayName(setting.category)}</CardTitle>
+                                  <CardDescription>{setting.description || 'No description provided'}</CardDescription>
+                                </div>
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <Button
+                                  onClick={() => openDriveModal(setting)}
+                                  variant="outline"
+                                  size="sm"
+                                  className="flex items-center gap-1"
+                                >
+                                  <Edit className="h-3 w-3" />
+                                  Edit
+                                </Button>
+                                <Button
+                                  onClick={() => handleDeleteDriveSetting(setting)}
+                                  variant="outline"
+                                  size="sm"
+                                  className="flex items-center gap-1 text-red-600 hover:text-red-700 hover:border-red-300"
+                                  disabled={actionLoading === `drive-delete-${setting.id}`}
+                                >
+                                  {actionLoading === `drive-delete-${setting.id}` ? (
+                                    <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-red-600"></div>
+                                  ) : (
+                                    <Trash2 className="h-3 w-3" />
+                                  )}
+                                  Delete
+                                </Button>
+                              </div>
+                            </div>
+                          </CardHeader>
+                          <CardContent>
+                            <div className="space-y-2">
+                              <div className="flex items-center gap-2 text-sm">
+                                <span className="font-medium text-gray-700 dark:text-gray-300">Drive Link:</span>
+                                <a 
+                                  href={setting.drive_link} 
+                                  target="_blank" 
+                                  rel="noopener noreferrer"
+                                  className="text-blue-600 hover:text-blue-800 truncate max-w-md"
+                                >
+                                  {setting.drive_link}
+                                </a>
+                              </div>
+                              <div className="flex items-center gap-2 text-sm">
+                                <span className="font-medium text-gray-700 dark:text-gray-300">Status:</span>
+                                <Badge variant={setting.is_active ? 'default' : 'secondary'}>
+                                  {setting.is_active ? 'Active' : 'Inactive'}
+                                </Badge>
+                              </div>
+                            </div>
+                          </CardContent>
+                        </Card>
+                      ))
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Drive Settings Form Modal */}
+        {driveModalOpen && (
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+            <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-md w-full">
+              <div className="p-6">
+                <div className="flex items-center justify-between mb-6">
+                  <h3 className="text-xl font-bold text-gray-900 dark:text-white">
+                    {currentDriveSetting ? 'Edit Drive Setting' : 'Add Drive Setting'}
+                  </h3>
+                  <Button 
+                    onClick={() => setDriveModalOpen(false)}
+                    variant="ghost"
+                    size="sm"
+                  >
+                    <ArrowLeft className="h-4 w-4" />
+                  </Button>
+                </div>
+                
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                      Category *
+                    </label>
+                    <select
+                      value={driveFormData.category}
+                      onChange={(e) => setDriveFormData({ ...driveFormData, category: e.target.value })}
+                      className="w-full px-3 py-2 border border-gray-200 dark:border-gray-700 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
+                      required
+                    >
+                      <option value="">Select a category</option>
+                      <option value="student_photos">Student Photos</option>
+                      <option value="id_cards">ID Cards</option>
+                      <option value="payment_screenshots">Payment Screenshots</option>
+                      <option value="documents">Documents</option>
+                      <option value="certificates">Certificates</option>
+                      <option value="other">Other Files</option>
+                    </select>
+                  </div>
+                  
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                      Google Drive Link *
+                    </label>
+                    <Input
+                      type="url"
+                      value={driveFormData.drive_link}
+                      onChange={(e) => setDriveFormData({ ...driveFormData, drive_link: e.target.value })}
+                      placeholder="https://drive.google.com/drive/folders/..."
+                      required
+                    />
+                  </div>
+                  
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                      Description
+                    </label>
+                    <Input
+                      value={driveFormData.description}
+                      onChange={(e) => setDriveFormData({ ...driveFormData, description: e.target.value })}
+                      placeholder="Brief description of this drive folder"
+                    />
+                  </div>
+                  
+                  <div className="flex items-center space-x-2">
+                    <input
+                      type="checkbox"
+                      id="is_active"
+                      checked={driveFormData.is_active}
+                      onChange={(e) => setDriveFormData({ ...driveFormData, is_active: e.target.checked })}
+                      className="rounded border-gray-300 text-orange-600 focus:ring-orange-500"
+                    />
+                    <label htmlFor="is_active" className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                      Active
+                    </label>
+                  </div>
+                </div>
+                
+                <div className="flex justify-end gap-2 mt-6">
+                  <Button
+                    onClick={() => setDriveModalOpen(false)}
+                    variant="outline"
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    onClick={handleDriveFormSubmit}
+                    disabled={!driveFormData.category || !driveFormData.drive_link || actionLoading === 'drive-save'}
+                    className="flex items-center gap-2"
+                  >
+                    {actionLoading === 'drive-save' && (
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                    )}
+                    {currentDriveSetting ? 'Update' : 'Create'}
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* View Modal */}
         {viewModalOpen && currentRegistration && (
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
@@ -1419,181 +1729,191 @@ export default function Data() {
         {createModalOpen && (
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
             <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
-              <div className="p-6">
-                <h3 className="text-2xl font-bold text-gray-900 dark:text-white mb-6 flex items-center gap-2">
-                  <Plus className="h-6 w-6" />
-                  Create New Registration
-                </h3>
-                
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                  <Card>
-                    <CardHeader>
-                      <CardTitle>Personal Information</CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                      <div className="grid grid-cols-2 gap-4">
-                        <div>
-                          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">First Name*</label>
-                          <Input
-                            value={formData.first_name}
-                            onChange={(e) => setFormData(prev => ({ ...prev, first_name: e.target.value }))}
-                            placeholder="John"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Last Name*</label>
-                          <Input
-                            value={formData.last_name}
-                            onChange={(e) => setFormData(prev => ({ ...prev, last_name: e.target.value }))}
-                            placeholder="Doe"
-                          />
-                        </div>
+              <div className="p-10">
+                <form className="space-y-10">
+                  <div className="space-y-8">
+                    <div className="flex items-center gap-4 pb-6 border-b-2 border-gray-200 dark:border-gray-700">
+                      <div className="w-12 h-12 rounded-2xl flex items-center justify-center bg-gradient-to-br from-blue-500 to-indigo-600 text-white shadow-lg">
+                        <span className="font-bold text-lg">1</span>
+                      </div>
+                      <h3 className="text-2xl font-bold text-gray-900 dark:text-white">Personal Information</h3>
+                    </div>
+                    
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <div>
+                        <label className="block text-gray-700 dark:text-gray-300 font-medium mb-2">👤 First Name *</label>
+                        <input
+                          type="text"
+                          required
+                          value={formData.first_name}
+                          onChange={(e) => setFormData(prev => ({ ...prev, first_name: e.target.value }))}
+                          className="w-full h-12 px-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-300"
+                          placeholder="Enter your first name"
+                        />
                       </div>
                       <div>
-                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Email*</label>
-                        <Input
+                        <label className="block text-gray-700 dark:text-gray-300 font-medium mb-2">👤 Last Name *</label>
+                        <input
+                          type="text"
+                          required
+                          value={formData.last_name}
+                          onChange={(e) => setFormData(prev => ({ ...prev, last_name: e.target.value }))}
+                          className="w-full h-12 px-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-300"
+                          placeholder="Enter your last name"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-gray-700 dark:text-gray-300 font-medium mb-2">📧 Email Address *</label>
+                        <input
                           type="email"
+                          required
                           value={formData.email}
                           onChange={(e) => setFormData(prev => ({ ...prev, email: e.target.value }))}
-                          placeholder="john.doe@example.com"
+                          className="w-full h-12 px-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-300"
+                          placeholder="your.email@example.com"
                         />
                       </div>
                       <div>
-                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Phone Number</label>
-                        <Input
+                        <label className="block text-gray-700 dark:text-gray-300 font-medium mb-2">📞 Phone Number *</label>
+                        <input
+                          type="tel"
+                          required
                           value={formData.phone_number}
                           onChange={(e) => setFormData(prev => ({ ...prev, phone_number: e.target.value }))}
-                          placeholder="+91 98765 43210"
+                          className="w-full h-12 px-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-300"
+                          placeholder="+91 99999 99999"
                         />
                       </div>
                       <div>
-                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Date of Birth</label>
-                        <Input
+                        <label className="block text-gray-700 dark:text-gray-300 font-medium mb-2">🎂 Date of Birth *</label>
+                        <input
                           type="date"
+                          required
                           value={formData.date_of_birth}
                           onChange={(e) => setFormData(prev => ({ ...prev, date_of_birth: e.target.value }))}
+                          className="w-full h-12 px-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-300"
                         />
                       </div>
                       <div>
-                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Address</label>
-                        <textarea
-                          value={formData.address}
-                          onChange={(e) => setFormData(prev => ({ ...prev, address: e.target.value }))}
-                          className="w-full px-3 py-2 border border-gray-200 dark:border-gray-700 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
-                          rows={3}
-                          placeholder="Full address"
-                        />
-                      </div>
-                    </CardContent>
-                  </Card>
-
-                  <Card>
-                    <CardHeader>
-                      <CardTitle>Academic Information</CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Student ID*</label>
-                        <Input
+                        <label className="block text-gray-700 dark:text-gray-300 font-medium mb-2">🎫 Student ID *</label>
+                        <input
+                          type="text"
+                          required
                           value={formData.student_id}
                           onChange={(e) => setFormData(prev => ({ ...prev, student_id: e.target.value }))}
+                          className="w-full h-12 px-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-300"
                           placeholder="S12345"
                         />
                       </div>
+                      <div className="md:col-span-2">
+                        <label className="block text-gray-700 dark:text-gray-300 font-medium mb-2">🏠 Address *</label>
+                        <input
+                          type="text"
+                          required
+                          value={formData.address}
+                          onChange={(e) => setFormData(prev => ({ ...prev, address: e.target.value }))}
+                          className="w-full h-12 px-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-300"
+                          placeholder="123 Main Street, City, State, PIN Code"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-6">
+                    <div className="flex items-center gap-3 pb-4 border-b border-gray-200 dark:border-gray-700">
+                      <div className="w-8 h-8 rounded-full flex items-center justify-center bg-blue-100 dark:bg-blue-900/30">
+                        <span className="font-bold text-blue-600 dark:text-blue-400">2</span>
+                      </div>
+                      <h3 className="text-xl font-semibold text-gray-900 dark:text-white">Academic Information</h3>
+                    </div>
+                    
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <div>
-                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Campus</label>
-                        <select
+                        <label className="block text-gray-700 dark:text-gray-300 font-medium mb-2">🏫 School/Institution Name *</label>
+                        <input
+                          type="text"
+                          required
                           value={formData.campus_id}
                           onChange={(e) => setFormData(prev => ({ ...prev, campus_id: e.target.value }))}
-                          className="w-full px-3 py-2 border border-gray-200 dark:border-gray-700 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
-                        >
-                          <option value="">Select Campus</option>
-                          <option value="Main Campus">Main Campus</option>
-                          <option value="North Campus">North Campus</option>
-                          <option value="South Campus">South Campus</option>
-                          <option value="East Campus">East Campus</option>
-                          <option value="West Campus">West Campus</option>
-                        </select>
+                          className="w-full h-12 px-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-300"
+                          placeholder="Enter your school or institution name"
+                        />
                       </div>
                       <div>
-                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Program</label>
-                        <Input
+                        <label className="block text-gray-700 dark:text-gray-300 font-medium mb-2">📚 Program/Course Name *</label>
+                        <input
+                          type="text"
+                          required
                           value={formData.program_id}
                           onChange={(e) => setFormData(prev => ({ ...prev, program_id: e.target.value }))}
-                          placeholder="Computer Science"
+                          className="w-full h-12 px-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-300"
+                          placeholder="Enter your program or course name"
                         />
                       </div>
                       <div>
-                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Department</label>
-                        <Input
+                        <label className="block text-gray-700 dark:text-gray-300 font-medium mb-2">🏢 Department Name *</label>
+                        <input
+                          type="text"
+                          required
                           value={formData.department_id}
                           onChange={(e) => setFormData(prev => ({ ...prev, department_id: e.target.value }))}
-                          placeholder="Engineering"
+                          className="w-full h-12 px-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-300"
+                          placeholder="Enter your department name"
                         />
                       </div>
                       <div>
-                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Year of Study</label>
-                        <select
+                        <label className="block text-gray-700 dark:text-gray-300 font-medium mb-2">📅 Year of Study *</label>
+                        <input
+                          type="number"
+                          min="1"
+                          max="5"
+                          required
                           value={formData.year_of_study}
                           onChange={(e) => setFormData(prev => ({ ...prev, year_of_study: parseInt(e.target.value) }))}
-                          className="w-full px-3 py-2 border border-gray-200 dark:border-gray-700 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
-                        >
-                          <option value={1}>1st Year</option>
-                          <option value={2}>2nd Year</option>
-                          <option value={3}>3rd Year</option>
-                          <option value={4}>4th Year</option>
-                          <option value={5}>5th Year</option>
-                        </select>
+                          className="w-full h-12 px-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-300"
+                        />
                       </div>
                       <div>
-                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Membership Type*</label>
+                        <label className="block text-gray-700 dark:text-gray-300 font-medium mb-2">⭐ Membership Type *</label>
                         <select
                           value={formData.membership_type}
                           onChange={(e) => setFormData(prev => ({ ...prev, membership_type: e.target.value }))}
-                          className="w-full px-3 py-2 border border-gray-200 dark:border-gray-700 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
+                          className="w-full h-12 px-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-300"
                         >
-                          <option value="Basic">Basic Membership</option>
-                          <option value="Teachers">Teachers Membership (Free)</option>
-                          <option value="Alumni">Alumni Membership (Free)</option>
+                          <option value="Basic">Basic Membership - TBD</option>
+                          <option value="Teachers">Teachers Membership - Free</option>
+                          <option value="Alumni">Alumni Membership - Free</option>
                         </select>
                       </div>
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Initial Status</label>
-                        <select
-                          value={formData.status}
-                          onChange={(e) => setFormData(prev => ({ ...prev, status: e.target.value }))}
-                          className="w-full px-3 py-2 border border-gray-200 dark:border-gray-700 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
-                        >
-                          <option value="pending">Pending Review</option>
-                          <option value="approved">Approved</option>
-                          <option value="rejected">Rejected</option>
-                        </select>
-                      </div>
-                    </CardContent>
-                  </Card>
-                </div>
-                
-                <div className="flex justify-end gap-3 mt-6 pt-4 border-t border-gray-200 dark:border-gray-700">
-                  <Button
-                    onClick={() => setCreateModalOpen(false)}
-                    variant="outline"
-                    disabled={actionLoading === 'create'}
-                  >
-                    Cancel
-                  </Button>
-                  <Button
-                    onClick={handleCreate}
-                    disabled={!formData.first_name || !formData.last_name || !formData.email || !formData.student_id || actionLoading === 'create'}
-                    className="flex items-center gap-2"
-                  >
-                    {actionLoading === 'create' ? (
-                      <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
-                    ) : (
-                      <Plus className="h-4 w-4" />
-                    )}
-                    Create Registration
-                  </Button>
-                </div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-6 pt-6 border-t border-gray-200 dark:border-gray-700">
+                    <div className="flex flex-col sm:flex-row gap-4 justify-between items-center">
+                      <button
+                        type="button"
+                        onClick={() => setCreateModalOpen(false)}
+                        disabled={actionLoading === 'create'}
+                        className="px-6 py-3 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 transition-colors"
+                      >
+                        ← Back to Home
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleCreate}
+                        disabled={!formData.first_name || !formData.last_name || !formData.email || !formData.student_id || actionLoading === 'create'}
+                        className="px-8 py-3 text-white font-semibold rounded-xl shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
+                        style={{background: "linear-gradient(90deg, rgb(31, 50, 75) 0%, rgb(36, 53, 72) 50%, rgb(42, 63, 85) 100%)"}}>
+                        {actionLoading === 'create' ? (
+                          <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent inline-block mr-2" />
+                        ) : (
+                          '🚀'
+                        )}
+                        {' '}Complete Registration
+                      </button>
+                    </div>
+                  </div>
+                </form>
               </div>
             </div>
           </div>
@@ -1731,18 +2051,6 @@ export default function Data() {
                           <option value="Basic">Basic Membership</option>
                           <option value="Teachers">Teachers Membership (Free)</option>
                           <option value="Alumni">Alumni Membership (Free)</option>
-                        </select>
-                      </div>
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Status</label>
-                        <select
-                          value={formData.status}
-                          onChange={(e) => setFormData(prev => ({ ...prev, status: e.target.value }))}
-                          className="w-full px-3 py-2 border border-gray-200 dark:border-gray-700 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
-                        >
-                          <option value="pending">Pending Review</option>
-                          <option value="approved">Approved</option>
-                          <option value="rejected">Rejected</option>
                         </select>
                       </div>
                     </CardContent>
